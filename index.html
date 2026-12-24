@@ -169,13 +169,9 @@
       </button>
 
       <!-- Centered Feed Sub-Tabs -->
-      <div class="flex items-center gap-6 text-sm" id="top-subtabs">
+      <div class="flex items-center gap-7 text-sm" id="top-subtabs">
         <button type="button" data-subtab="discover" class="top-subtab top-subtab-active bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap">发现</button>
         <button type="button" data-subtab="combos" class="top-subtab top-subtab-idle bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap">套餐</button>
-        <button type="button" data-subtab="fridge" class="top-subtab top-subtab-idle bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap flex items-center gap-1">
-          <span>有啥菜</span>
-          <span id="fridge-dot" class="hidden w-1.5 h-1.5 rounded-full bg-[var(--primary)]"></span>
-        </button>
       </div>
 
       <button id="btn-toggle-search" type="button" aria-label="搜索" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:bg-[var(--background)] cursor-pointer bg-transparent border-0 shrink-0">
@@ -970,7 +966,15 @@
         btn.classList.toggle('top-subtab-active', active);
         btn.classList.toggle('top-subtab-idle', !active);
       });
-      document.getElementById('fridge-dot').classList.toggle('hidden', state.fridgeIngredients.length === 0);
+      const fridgeNavBtn = document.getElementById('btn-nav-fridge');
+      const homeNavBtn = document.querySelector('.bottom-tab[data-tab="menu"]');
+      if (state.activeTab === 'menu') {
+        const onFridge = state.subTab === 'fridge';
+        fridgeNavBtn.classList.toggle('nav-item-active', onFridge);
+        fridgeNavBtn.classList.toggle('nav-item-idle', !onFridge);
+        homeNavBtn.classList.toggle('nav-item-active', !onFridge);
+        homeNavBtn.classList.toggle('nav-item-idle', onFridge);
+      }
       document.getElementById('search-drawer').classList.toggle('hidden', !state.searchOpen);
 
       const catBar = document.getElementById('category-bar');
@@ -1200,7 +1204,10 @@
       `).join('');
     }
 
-    function switchTab(tab) {
+    function switchTab(tab, keepSubTab = false) {
+      if (tab === 'menu' && !keepSubTab && state.subTab === 'fridge') {
+        state.subTab = 'discover';
+      }
       state.activeTab = tab;
       ['menu', 'fav', 'list'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
       document.querySelectorAll('.bottom-tab').forEach(btn => {
@@ -1208,6 +1215,11 @@
         btn.classList.toggle('nav-item-active', active);
         btn.classList.toggle('nav-item-idle', !active);
       });
+      const fridgeNavBtn = document.getElementById('btn-nav-fridge');
+      if (tab !== 'menu') {
+        fridgeNavBtn.classList.remove('nav-item-active');
+        fridgeNavBtn.classList.add('nav-item-idle');
+      }
       renderAll();
     }
 
@@ -1542,12 +1554,12 @@
       document.querySelectorAll('.bottom-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.querySelectorAll('.top-subtab').forEach(b => b.addEventListener('click', () => {
         state.subTab = b.dataset.subtab;
-        if (state.activeTab !== 'menu') switchTab('menu');
+        if (state.activeTab !== 'menu') switchTab('menu', true);
         else renderMenuTab();
       }));
       document.getElementById('btn-nav-fridge').addEventListener('click', () => {
         state.subTab = 'fridge';
-        switchTab('menu');
+        switchTab('menu', true);
       });
 
       document.getElementById('btn-toggle-search').addEventListener('click', () => {
