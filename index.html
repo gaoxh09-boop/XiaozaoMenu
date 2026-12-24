@@ -168,11 +168,12 @@
         🎲
       </button>
 
-      <!-- Centered Feed Sub-Tabs -->
+      <!-- Centered Feed Sub-Tabs (shown only on Home) -->
       <div class="flex items-center gap-7 text-sm" id="top-subtabs">
         <button type="button" data-subtab="discover" class="top-subtab top-subtab-active bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap">发现</button>
         <button type="button" data-subtab="combos" class="top-subtab top-subtab-idle bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap">套餐</button>
       </div>
+      <h1 id="top-page-title" class="hidden text-sm font-bold text-[var(--foreground)] m-0 whitespace-nowrap"></h1>
 
       <button id="btn-toggle-search" type="button" aria-label="搜索" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:bg-[var(--background)] cursor-pointer bg-transparent border-0 shrink-0">
         🔍
@@ -1223,7 +1224,28 @@
       renderAll();
     }
 
+    function updateTopHeader() {
+      const subtabs = document.getElementById('top-subtabs');
+      const titleEl = document.getElementById('top-page-title');
+      if (!subtabs || !titleEl) return;
+
+      const onHome = state.activeTab === 'menu' && state.subTab !== 'fridge';
+      if (onHome) {
+        subtabs.classList.remove('hidden');
+        subtabs.classList.add('flex');
+        titleEl.classList.add('hidden');
+      } else {
+        subtabs.classList.add('hidden');
+        subtabs.classList.remove('flex');
+        titleEl.classList.remove('hidden');
+        if (state.activeTab === 'menu' && state.subTab === 'fridge') titleEl.textContent = '有啥菜';
+        else if (state.activeTab === 'fav') titleEl.textContent = '我的收藏';
+        else if (state.activeTab === 'list') titleEl.textContent = '已点清单';
+      }
+    }
+
     function renderAll() {
+      updateTopHeader();
       renderMenuTab();
       renderFavTab();
       renderListTab();

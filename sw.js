@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaozhao-menu-v4';
+const CACHE_NAME = 'xiaozhao-menu-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './tailwindcss.min.js'];
 
 self.addEventListener('install', (event) => {
