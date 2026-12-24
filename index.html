@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>小灶点菜</title>
+  <meta name="theme-color" content="#ff2442" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="小灶点菜" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <script src="./tailwindcss.min.js"></script>
+  <style id="standalone-theme-tokens">
+    :root {
+      --background: #f5f5f7; --content: #ffffff; --card: #ffffff; --sidebar: #f0f0f3;
+      --border: #ececef; --card-border: #ececef; --foreground: #1a1a1d; --muted-foreground: #7a7a85;
+      --placeholder: #a0a0aa; --primary: #ff2442; --primary-foreground: #ffffff;
+      --secondary: #fff0f2; --secondary-foreground: #d91432; --accent: #ff5c72;
+      --link: #e11d48; --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f0f11; --content: #18181b; --card: #1a1a1e; --sidebar: #141417;
+        --border: #2a2a30; --card-border: #2a2a30; --foreground: #f4f4f6; --muted-foreground: #a1a1aa;
+        --placeholder: #71717a; --primary: #ff4d63; --primary-foreground: #ffffff;
+        --secondary: #3b131b; --secondary-foreground: #fda4af; --accent: #fb7185;
+        --link: #fb7185; --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      }
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 14px; }
+  </style>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .fade-in { animation: fadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pop-in { animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes popIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Masonry feed (Xiaohongshu-style waterfall) */
+    .masonry-feed {
+      column-count: 2;
+      column-gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .masonry-feed { column-count: 3; column-gap: 12px; }
+    }
+    .masonry-card {
+      break-inside: avoid;
+      margin-bottom: 10px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    @media (min-width: 640px) {
+      .masonry-card { margin-bottom: 12px; }
+    }
+    .masonry-card:active {
+      transform: scale(0.97);
+    }
+
+    /* Cover poster subtle light sheen */
+    .cover-sheen {
+      position: relative;
+      overflow: hidden;
+    }
+    .cover-sheen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 48%),
+        radial-gradient(circle at 85% 88%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 52%);
+      pointer-events: none;
+    }
+    .cover-scrim {
+      background: linear-gradient(to top, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.06) 45%, rgba(0,0,0,0) 100%);
+    }
+    .cover-emoji {
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.22));
+      transition: transform 0.24s ease;
+    }
+    .masonry-card:hover .cover-emoji {
+      transform: scale(1.08) rotate(-3deg);
+    }
+
+    /* Glassy badges on covers */
+    .glass-pill {
+      background: rgba(18, 18, 22, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+    }
+    .glass-fab {
+      background: rgba(255, 255, 255, 0.92);
+      color: #1f1b18;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Xiaohongshu top tab underline */
+    .top-subtab {
+      position: relative;
+      transition: color 0.15s ease;
+    }
+    .top-subtab-active {
+      color: var(--foreground);
+      font-weight: 700;
+    }
+    .top-subtab-active::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -4px;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+    .top-subtab-idle {
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
+
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+    }
+    .nav-item-active { color: var(--foreground); font-weight: 700; }
+    .nav-item-idle { color: var(--muted-foreground); font-weight: 500; }
+    .safe-pb { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .heart-pop {
+      animation: heartPop 0.28s cubic-bezier(0.17, 0.89, 0.32, 1.49);
+    }
+    @keyframes heartPop {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <!-- Sticky Top App Bar (Xiaohongshu style centered tabs) -->
+  <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)]" style="background-color: var(--card);">
+    <div class="max-w-4xl mx-auto px-3.5 h-12 flex items-center justify-between gap-2">
+      <button id="btn-random-pick" type="button" title="随机帮我选" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:bg-[var(--background)] cursor-pointer bg-transparent border-0 shrink-0">
+        🎲
+      </button>
+
+      <!-- Centered Feed Sub-Tabs -->
+      <div class="flex items-center gap-6 text-sm" id="top-subtabs">
+        <button type="button" data-subtab="discover" class="top-subtab top-subtab-active bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap">发现</button>
+        <button type="button" data-subtab="combos" class="top-subtab top-subtab-idle bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap">套餐</button>
+        <button type="button" data-subtab="fridge" class="top-subtab top-subtab-idle bg-transparent border-0 cursor-pointer py-1 whitespace-nowrap flex items-center gap-1">
+          <span>有啥菜</span>
+          <span id="fridge-dot" class="hidden w-1.5 h-1.5 rounded-full bg-[var(--primary)]"></span>
+        </button>
+      </div>
+
+      <button id="btn-toggle-search" type="button" aria-label="搜索" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:bg-[var(--background)] cursor-pointer bg-transparent border-0 shrink-0">
+        🔍
+      </button>
+    </div>
+
+    <!-- Collapsible Clean Search Row -->
+    <div id="search-drawer" class="hidden max-w-4xl mx-auto px-3.5 pb-2.5">
+      <div class="relative flex items-center">
+        <span class="absolute left-3.5 text-xs text-[var(--muted-foreground)] pointer-events-none">🔎</span>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="搜流行菜谱、食材（如：番茄、减脂、鸡翅）..."
+          class="w-full pl-9 pr-14 py-2 rounded-full text-sm border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]"
+        />
+        <button id="btn-clear-search" type="button" class="hidden absolute right-3 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer bg-transparent border-0 px-1.5 py-0.5">清除</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-2.5 sm:px-3.5 pt-2.5 pb-24">
+    <!-- TAB 1: MENU / FEED -->
+    <section id="tab-menu" class="space-y-2.5 fade-in">
+      <!-- Slim Category Pills (visible on Discover) -->
+      <div id="category-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5"></div>
+
+      <!-- Fridge Inline Panel (visible on Fridge subtab) -->
+      <div id="fridge-panel" class="hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-3 fade-in">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-bold text-[var(--foreground)]">🧊 冰箱里有什么食材？</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">选完立刻推荐「马上能做」和「只差 1–2 样」的菜</div>
+          </div>
+          <button id="btn-fridge-clear" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer bg-transparent border-0 px-2 py-1">清空</button>
+        </div>
+        <form id="fridge-form" class="flex gap-2">
+          <input id="fridge-input" type="text" placeholder="如：番茄 鸡蛋 土豆" class="flex-1 min-w-0 px-3.5 py-2 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          <button type="submit" class="px-4 py-2 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer whitespace-nowrap">添加</button>
+        </form>
+        <div id="fridge-selected-chips" class="flex flex-wrap gap-1.5"></div>
+        <div id="fridge-quick-chips" class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border)]"></div>
+      </div>
+
+      <!-- One-click Web Search Bar (shown when searching or fridge active) -->
+      <div id="search-web-bar" class="hidden flex-wrap items-center gap-1.5 px-3 py-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] text-xs">
+        <span id="search-web-text" class="text-[var(--muted-foreground)] mr-0.5"></span>
+        <div id="search-web-links" class="flex flex-wrap items-center gap-1.5"></div><button id="btn-online-from-bar" type="button" class="ml-auto px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer whitespace-nowrap">🌐 联网搜菜谱</button>
+      </div>
+
+      <!-- Masonry Waterfall Feed -->
+      <div id="menu-list" class="masonry-feed"></div>
+
+      <!-- Online Live Search Results (TheMealDB when online) -->
+      <div id="online-search-section" class="hidden space-y-2.5 pt-2">
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <div class="text-xs font-bold text-[var(--foreground)] flex items-center gap-1.5">
+            <span>🌐 联网搜到的菜谱</span>
+            <span id="online-status" class="font-normal text-[var(--muted-foreground)]"></span>
+          </div>
+          <button id="btn-trigger-online" type="button" class="px-3 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] cursor-pointer whitespace-nowrap">重新联网搜</button>
+        </div>
+        <div id="online-results-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Combos Visual Grid (shown on Combos subtab) -->
+      <div id="combos-list" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <!-- Empty State -->
+      <div id="menu-empty" class="hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 text-center space-y-3">
+        <div class="text-3xl">🍜</div>
+        <p id="menu-empty-text" class="text-xs text-[var(--muted-foreground)] m-0">没找到这道菜，可以直接去常用 App 搜教程</p>
+        <div id="empty-platform-links" class="flex flex-wrap justify-center gap-1.5"></div>
+        <button id="btn-add-searched-dish" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
+          ＋ 加到我的菜单
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: FAVORITES (收藏) -->
+    <section id="tab-fav" class="hidden space-y-4 fade-in px-1">
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <h2 class="text-base font-bold text-[var(--foreground)]">我的收藏</h2>
+        <div class="flex items-center gap-2">
+          <button id="btn-fav-add-link" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer whitespace-nowrap">
+            ＋ 贴链接
+          </button>
+          <button id="btn-fav-more" type="button" class="px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer whitespace-nowrap">
+            分享/备份
+          </button>
+        </div>
+      </div>
+
+      <!-- External App Links -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">外部视频 / 图文笔记</h3>
+          <span id="ext-bm-count" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">0</span>
+        </div>
+        <div id="ext-bm-list" class="space-y-2"></div>
+        <div id="ext-bm-empty" class="hidden rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] p-6 text-center space-y-1">
+          <div class="text-2xl">📥</div>
+          <p class="text-xs text-[var(--muted-foreground)] m-0">在小红书 / 抖音 / B站 / 下厨房点「分享 → 复制链接」，点右上角「＋ 贴链接」即可收藏进来</p>
+        </div>
+      </div>
+
+      <!-- Favorited Dishes Masonry -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">我赞过的菜谱</h3>
+          <span id="fav-dish-count" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">0</span>
+        </div>
+        <div id="fav-dish-list" class="masonry-feed"></div>
+        <div id="fav-dish-empty" class="hidden rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] p-6 text-center">
+          <p class="text-xs text-[var(--muted-foreground)] m-0">点击菜品卡片右下角的小爱心即可收藏到这里</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIST (清单) -->
+    <section id="tab-list" class="hidden space-y-4 fade-in px-1">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-base font-bold text-[var(--foreground)]">已点清单</h2>
+          <div class="flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs">
+            <button id="btn-servings-minus" type="button" class="w-5 h-5 rounded-full hover:bg-[var(--background)] font-bold cursor-pointer bg-transparent border-0 text-[var(--foreground)]">-</button>
+            <span id="servings-display" class="px-1 font-mono tabular-nums font-medium">2人</span>
+            <button id="btn-servings-plus" type="button" class="w-5 h-5 rounded-full hover:bg-[var(--background)] font-bold cursor-pointer bg-transparent border-0 text-[var(--foreground)]">+</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-clear-menu" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer bg-transparent border-0 px-1 py-1">清空</button>
+          <button id="btn-copy-menu-wechat" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer whitespace-nowrap">
+            发微信
+          </button>
+        </div>
+      </div>
+
+      <div id="ordered-list" class="space-y-2"></div>
+      <div id="ordered-empty" class="hidden rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] p-10 text-center space-y-2">
+        <div class="text-3xl">🍽</div>
+        <p class="text-xs text-[var(--muted-foreground)] m-0">还没点菜，去「发现」刷刷想吃什么吧</p>
+      </div>
+
+      <div id="shopping-block" class="hidden space-y-2.5 pt-2 border-t border-[var(--border)]">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-[var(--foreground)]">买菜清单</h3>
+          <div class="flex items-center gap-2">
+            <button id="btn-uncheck-all-shop" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer bg-transparent border-0 p-0">重置</button>
+            <button id="btn-copy-shop" type="button" class="px-3 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">复制</button>
+          </div>
+        </div>
+        <div id="shopping-groups" class="space-y-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Xiaohongshu-style Bottom Navigation with Center "+" FAB -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--card)] safe-pb shadow-[0_-2px_10px_rgba(0,0,0,0.06)]" style="background-color: var(--card);" aria-label="底部导航">
+    <div class="max-w-4xl mx-auto grid grid-cols-5 items-center h-14 px-2">
+      <button type="button" data-tab="menu" class="bottom-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer bg-transparent border-0 nav-item-active">
+        <span class="text-base leading-none">🏠</span>
+        <span>首页</span>
+      </button>
+      <button type="button" id="btn-nav-fridge" class="flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer bg-transparent border-0 nav-item-idle">
+        <span class="text-base leading-none">🧊</span>
+        <span>有啥菜</span>
+      </button>
+
+      <!-- Signature Center "+" Publish/Add Button -->
+      <div class="flex items-center justify-center">
+        <button id="btn-more-actions" type="button" aria-label="添加或收藏" class="w-11 h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-bold flex items-center justify-center shadow-sm hover:opacity-90 active:scale-95 transition cursor-pointer">
+          ＋
+        </button>
+      </div>
+
+      <button type="button" data-tab="fav" class="bottom-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer bg-transparent border-0 nav-item-idle relative">
+        <span class="text-base leading-none">❤️</span>
+        <span>收藏</span>
+        <span id="nav-fav-dot" class="hidden absolute top-1 right-3 sm:right-8 min-w-[16px] h-4 px-1 rounded-full text-xs font-mono tabular-nums bg-[var(--secondary)] text-[var(--secondary-foreground)] flex items-center justify-center leading-none"></span>
+      </button>
+      <button type="button" data-tab="list" class="bottom-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer bg-transparent border-0 nav-item-idle relative">
+        <span class="text-base leading-none">🛒</span>
+        <span>清单</span>
+        <span id="nav-list-badge" class="hidden absolute top-1 right-3 sm:right-8 min-w-[16px] h-4 px-1 rounded-full text-xs font-mono tabular-nums font-bold bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center leading-none"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Dish Detail Bottom Sheet (Note-style immersive view) -->
+  <div id="dish-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="w-full max-w-md max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--card)] overflow-hidden pop-in shadow-2xl">
+      <div id="dish-modal-hero" class="relative shrink-0"></div>
+      <div id="dish-modal-body" class="p-4 overflow-y-auto space-y-4 flex-1"></div>
+      <div id="dish-modal-footer" class="px-4 py-3 border-t border-[var(--border)] bg-[var(--card)] flex items-center gap-2.5 safe-pb"></div>
+    </div>
+  </div>
+
+  <!-- Center "+" Action Sheet -->
+  <div id="actions-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[var(--card)] p-4 space-y-2.5 pop-in safe-pb">
+      <div class="w-10 h-1 rounded-full bg-[var(--border)] mx-auto mb-2 sm:hidden"></div>
+      <button id="act-bookmark" type="button" class="w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer flex items-center gap-3">
+        <span class="text-xl">📥</span>
+        <div>
+          <div>收藏其他 App 视频 / 链接</div>
+          <div class="text-xs font-normal text-[var(--muted-foreground)]">粘贴小红书、抖音、B站、下厨房分享口令</div>
+        </div>
+      </button>
+      <button id="act-custom-dish" type="button" class="w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer flex items-center gap-3">
+        <span class="text-xl">🍳</span>
+        <div>
+          <div>自定义加一道菜</div>
+          <div class="text-xs font-normal text-[var(--muted-foreground)]">把你的拿手菜加进菜单与买菜清单</div>
+        </div>
+      </button>
+      <button id="act-share-guide" type="button" class="w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer flex items-center gap-3">
+        <span class="text-xl">📲</span>
+        <div>
+          <div>安卓 / iOS 分享与备份</div>
+          <div class="text-xs font-normal text-[var(--muted-foreground)]">生成分享口令发微信，跨手机 100% 互通</div>
+        </div>
+      </button>
+      <button id="btn-close-actions" type="button" class="w-full py-2.5 rounded-2xl text-xs font-medium text-[var(--muted-foreground)] cursor-pointer bg-transparent border-0">取消</button>
+    </div>
+  </div>
+
+  <!-- External Bookmark Modal -->
+  <div id="bookmark-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[var(--card)] overflow-hidden pop-in max-h-[88vh] flex flex-col safe-pb">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)]">
+        <h2 class="text-sm font-bold text-[var(--foreground)]">收藏视频 / 教程链接</h2>
+        <button id="btn-close-bookmark-modal" type="button" class="w-7 h-7 rounded-full bg-[var(--background)] text-[var(--foreground)] border-0 cursor-pointer text-xs">✕</button>
+      </div>
+      <form id="bookmark-form" class="p-4 space-y-3 overflow-y-auto">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <label for="bm-share-input" class="text-[var(--foreground)] font-medium">粘贴分享口令或链接</label>
+            <button type="button" id="btn-bm-paste-parse" class="text-[var(--primary)] font-medium cursor-pointer bg-transparent border-0 p-0">读剪贴板</button>
+          </div>
+          <textarea id="bm-share-input" rows="2" placeholder="粘贴小红书/抖音/B站/下厨房分享文案，自动识别" class="w-full px-3 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] resize-none"></textarea>
+          <span id="bm-detect-hint" class="block text-xs text-[var(--primary)]"></span>
+        </div>
+        <input id="bm-url" type="url" required placeholder="链接地址 https://..." class="w-full px-3.5 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        <div class="grid grid-cols-3 gap-2">
+          <input id="bm-title" type="text" required placeholder="标题 *" class="col-span-2 px-3.5 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          <select id="bm-platform" class="px-2 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+            <option value="小红书">小红书</option>
+            <option value="B站">B站</option>
+            <option value="抖音">抖音</option>
+            <option value="下厨房">下厨房</option>
+            <option value="豆果美食">豆果</option>
+            <option value="YouTube">YouTube</option>
+            <option value="快手">快手</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <select id="bm-dish-link" class="w-full px-3.5 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+          <option value="">不关联菜品（仅存入收藏）</option>
+        </select>
+        <input id="bm-note" type="text" placeholder="备注（可选，如：少放糖）" class="w-full px-3.5 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        <button type="submit" class="w-full py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">保存收藏</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Dish Modal -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[var(--card)] overflow-hidden pop-in safe-pb">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)]">
+        <h2 class="text-sm font-bold text-[var(--foreground)]">自定义加菜</h2>
+        <button id="btn-close-custom-modal" type="button" class="w-7 h-7 rounded-full bg-[var(--background)] text-[var(--foreground)] border-0 cursor-pointer text-xs">✕</button>
+      </div>
+      <form id="custom-dish-form" class="p-4 space-y-2.5">
+        <input id="custom-name" type="text" required placeholder="菜名 *" class="w-full px-3.5 py-2.5 rounded-2xl text-sm border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="custom-category" class="px-3 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+            <option value="家常菜">家常菜</option>
+            <option value="快手菜">快手菜</option>
+            <option value="减脂">减脂</option>
+            <option value="汤羹">汤羹</option>
+            <option value="主食">主食</option>
+            <option value="甜品">甜品</option>
+          </select>
+          <input id="custom-time" type="number" min="5" max="180" value="25" placeholder="耗时(分)" class="px-3 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+        <input id="custom-ingredients" type="text" placeholder="食材（可选，逗号隔开）" class="w-full px-3.5 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        <input id="custom-note" type="text" placeholder="口味备注（可选）" class="w-full px-3.5 py-2 rounded-2xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+        <button type="submit" class="w-full py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">加入菜单</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Random Picker Modal -->
+  <div id="random-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[var(--card)] overflow-hidden pop-in safe-pb">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)]">
+        <h2 class="text-sm font-bold text-[var(--foreground)]">🎲 帮我搭一桌</h2>
+        <button id="btn-close-random-modal" type="button" class="w-7 h-7 rounded-full bg-[var(--background)] text-[var(--foreground)] border-0 cursor-pointer text-xs">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button data-preset="1" class="random-preset-btn py-2.5 rounded-2xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)] cursor-pointer">一人快手</button>
+          <button data-preset="2" class="random-preset-btn py-2.5 rounded-2xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)] cursor-pointer">两人两菜一汤</button>
+          <button data-preset="3" class="random-preset-btn py-2.5 rounded-2xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)] cursor-pointer">三四人一桌</button>
+          <button data-preset="fit" class="random-preset-btn py-2.5 rounded-2xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)] cursor-pointer">减脂两道</button>
+        </div>
+        <div id="random-result-box" class="space-y-1.5 min-h-[56px]"></div>
+        <button id="btn-apply-random" type="button" disabled class="w-full py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40 cursor-pointer">全部加入清单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share & Backup Modal -->
+  <div id="share-guide-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[var(--card)] overflow-hidden pop-in max-h-[88vh] flex flex-col safe-pb">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)]">
+        <h2 class="text-sm font-bold text-[var(--foreground)]">📲 安卓 / iOS 分享与备份</h2>
+        <button id="btn-close-share-guide" type="button" class="w-7 h-7 rounded-full bg-[var(--background)] text-[var(--foreground)] border-0 cursor-pointer text-xs">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-share-code" type="button" class="py-2.5 rounded-full font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">复制分享口令</button>
+          <button id="btn-import-share-code" type="button" class="py-2.5 rounded-full font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">导入分享口令</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-backup" type="button" class="py-2 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">导出 .json 备份</button>
+          <label class="py-2 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer text-center">
+            导入 .json 备份
+            <input id="input-import-backup" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <button id="btn-copy-favorites" type="button" class="w-full py-2 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">复制全部收藏文字清单</button>
+        <div class="rounded-2xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-1 text-[var(--muted-foreground)] leading-relaxed">
+          <div><strong class="text-[var(--foreground)]">安卓互通：</strong>直接安装 APK，在小红书/抖音/B站「分享 → 小灶点菜」自动收藏。</div>
+          <div><strong class="text-[var(--foreground)]">iPhone 互通：</strong>发 <code>XZMENU:</code> 分享口令或 <code>.json</code> 给对方导入，100% 互通。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-xs font-medium bg-[var(--foreground)] text-[var(--background)] shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const PLATFORMS = [
+      { id: 'xiaohongshu', name: '小红书', icon: '📕', bg: 'linear-gradient(135deg,#ff416c,#ff2442)', url: q => `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(q + ' 做法')}&type=51` },
+      { id: 'douyin', name: '抖音', icon: '🎵', bg: 'linear-gradient(135deg,#2b2d42,#111827)', url: q => `https://www.douyin.com/search/${encodeURIComponent(q + ' 教程')}` },
+      { id: 'bilibili', name: 'B站', icon: '📺', bg: 'linear-gradient(135deg,#fb7299,#ec4899)', url: q => `https://search.bilibili.com/all?keyword=${encodeURIComponent(q + ' 做法')}` },
+      { id: 'xiachufang', name: '下厨房', icon: '🥘', bg: 'linear-gradient(135deg,#f97316,#ea580c)', url: q => `https://www.xiachufang.com/search/?keyword=${encodeURIComponent(q)}` },
+      { id: 'douguo', name: '豆果', icon: '🍳', bg: 'linear-gradient(135deg,#f59e0b,#d97706)', url: q => `https://www.douguo.com/search/recipe/${encodeURIComponent(q)}` },
+      { id: 'youtube', name: 'YouTube', icon: '▶️', bg: 'linear-gradient(135deg,#ef4444,#b91c1c)', url: q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' 做法')}` }
+    ];
+
+    const BM_PLATFORM_ICONS = {
+      '小红书': '📕', 'B站': '📺', '抖音': '🎵', '下厨房': '🥘',
+      '豆果美食': '🍳', 'YouTube': '▶️', '快手': '⚡', '其他': '🔗'
+    };
+
+    const CATEGORIES = ['全部', '家常菜', '快手菜', '减脂', '汤羹', '主食', '甜品'];
+
+    function normalizeCat(cat) {
+      if (cat === '家常硬菜') return '家常菜';
+      if (cat === '下饭快手') return '快手菜';
+      if (cat === '减脂轻食') return '减脂';
+      if (cat === '汤羹暖胃') return '汤羹';
+      if (cat === '面食主食') return '主食';
+      if (cat === '甜品饮品') return '甜品';
+      return cat || '家常菜';
+    }
+
+    // Curated appetizing visual posters for each dish (works 100% offline!)
+    const DISH_POSTERS = {
+      'fanqie-niunan': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '封神下饭', h: 'h-48' },
+      'gongbao-jiding': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '经典川味', h: 'h-40' },
+      'tangcu-paigu': { grad: 'linear-gradient(145deg,#e8590c 0%,#862e9c 100%)', tag: '酸甜脱骨', h: 'h-44' },
+      'suanrong-fensi-xia': { grad: 'linear-gradient(145deg,#ffa94d 0%,#e67700 100%)', tag: '零油烟', h: 'h-48' },
+      'kongqizhaguo-jichi': { grad: 'linear-gradient(145deg,#fd7e14 0%,#b04a00 100%)', tag: '空气炸锅', h: 'h-44' },
+      'qingjiao-tusi': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '10分钟', h: 'h-36' },
+      'fanqie-chao-dan': { grad: 'linear-gradient(145deg,#ffd43b 0%,#f03e3e 100%)', tag: '国民家常', h: 'h-44' },
+      'hongshao-roumo-qiezi': { grad: 'linear-gradient(145deg,#9775fa 0%,#5f3dc4 100%)', tag: '超级下饭', h: 'h-40' },
+      'lajiao-pida': { grad: 'linear-gradient(145deg,#69db7c 0%,#087f5b 100%)', tag: '开胃凉菜', h: 'h-36' },
+      'suanrong-xilanhua': { grad: 'linear-gradient(145deg,#51cf66 0%,#0b7285 100%)', tag: '低卡爽脆', h: 'h-40' },
+      'qingzheng-luyu': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '鲜掉眉毛', h: 'h-44' },
+      'heijiao-jixiongrou-wan': { grad: 'linear-gradient(145deg,#8ce99a 0%,#2f9e44 100%)', tag: '减脂必吃', h: 'h-48' },
+      'yumi-paigu-tang': { grad: 'linear-gradient(145deg,#fcc419 0%,#d97706 100%)', tag: '清润暖胃', h: 'h-44' },
+      'zidai-huatui-tang': { grad: 'linear-gradient(145deg,#a9e34b 0%,#3b8c2a 100%)', tag: '5分钟汤', h: 'h-36' },
+      'dianfanbao-menfan': { grad: 'linear-gradient(145deg,#fb923c 0%,#9a3412 100%)', tag: '电饭煲', h: 'h-48' },
+      'congyou-banmian': { grad: 'linear-gradient(145deg,#eab308 0%,#78350f 100%)', tag: '夜宵灵魂', h: 'h-40' },
+      'suanlafen': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '酸辣过瘾', h: 'h-44' },
+      'yangzhi-ganlu': { grad: 'linear-gradient(145deg,#fde047 0%,#f97316 100%)', tag: '糖水招牌', h: 'h-48' },
+      'hongshao-rou': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '家常菜', h: 'h-36' },
+      'mapo-doufu': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '15分钟', h: 'h-40' },
+      'yuxiang-rousi': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '家常菜', h: 'h-44' },
+      'huiguo-rou': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '家常菜', h: 'h-48' },
+      'kele-jichi': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '家常菜', h: 'h-36' },
+      'tudou-shaoniu': { grad: 'linear-gradient(145deg,#a78bfa 0%,#5b21b6 100%)', tag: '家常菜', h: 'h-40' },
+      'sanjin-tudou-qiezi': { grad: 'linear-gradient(145deg,#fb923c 0%,#9a3412 100%)', tag: '家常菜', h: 'h-44' },
+      'laziji': { grad: 'linear-gradient(145deg,#eab308 0%,#854d0e 100%)', tag: '家常菜', h: 'h-48' },
+      'huangmen-ji': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '家常菜', h: 'h-36' },
+      'xiaochao-huangniurou': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '15分钟', h: 'h-40' },
+      'suancai-yu': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '家常菜', h: 'h-44' },
+      'doujiao-shao-qiezi': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '家常菜', h: 'h-48' },
+      'pingu-chao-rou': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '15分钟', h: 'h-36' },
+      'dapan-ji': { grad: 'linear-gradient(145deg,#a78bfa 0%,#5b21b6 100%)', tag: '家常菜', h: 'h-40' },
+      'ganbian-sijidou': { grad: 'linear-gradient(145deg,#fb923c 0%,#9a3412 100%)', tag: '家常菜', h: 'h-44' },
+      'qincai-dougan-rousi': { grad: 'linear-gradient(145deg,#eab308 0%,#854d0e 100%)', tag: '15分钟', h: 'h-48' },
+      'lianou-paigu': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '12分钟', h: 'h-36' },
+      'yandan-baicai': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '15分钟', h: 'h-40' },
+      'shousi-baocai': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '10分钟', h: 'h-44' },
+      'suanla-tudousi': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '10分钟', h: 'h-48' },
+      'jiucai-chao-dan': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '8分钟', h: 'h-36' },
+      'kugua-chao-dan': { grad: 'linear-gradient(145deg,#a78bfa 0%,#5b21b6 100%)', tag: '8分钟', h: 'h-40' },
+      'xia-chao-dan': { grad: 'linear-gradient(145deg,#fb923c 0%,#9a3412 100%)', tag: '12分钟', h: 'h-44' },
+      'suanrong-bocai': { grad: 'linear-gradient(145deg,#eab308 0%,#854d0e 100%)', tag: '8分钟', h: 'h-48' },
+      'doufu-chao-dan': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '12分钟', h: 'h-36' },
+      'heijiao-yangcong-niu': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '12分钟', h: 'h-40' },
+      'nangua-chao-baihe': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '15分钟', h: 'h-44' },
+      'jinzhengu-feiniu': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '15分钟', h: 'h-48' },
+      'xianggu-youcai': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '10分钟', h: 'h-36' },
+      'chaodouya': { grad: 'linear-gradient(145deg,#a78bfa 0%,#5b21b6 100%)', tag: '8分钟', h: 'h-40' },
+      'liangban-xilanhua-mu': { grad: 'linear-gradient(145deg,#fb923c 0%,#9a3412 100%)', tag: '10分钟', h: 'h-44' },
+      'donggua-xia-ren': { grad: 'linear-gradient(145deg,#eab308 0%,#854d0e 100%)', tag: '15分钟', h: 'h-48' },
+      'shuizhu-jixiong': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '减脂', h: 'h-36' },
+      'koumo-jian': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '10分钟', h: 'h-40' },
+      'bohe-baicai-doufu': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '15分钟', h: 'h-44' },
+      'kao-nangua-hongshu': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '减脂', h: 'h-48' },
+      'fanqie-dan-tang': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '10分钟', h: 'h-36' },
+      'haidai-paigu-tang': { grad: 'linear-gradient(145deg,#a78bfa 0%,#5b21b6 100%)', tag: '汤羹', h: 'h-40' },
+      'donggua-wanzi-tang': { grad: 'linear-gradient(145deg,#fb923c 0%,#9a3412 100%)', tag: '汤羹', h: 'h-44' },
+      'zidai-xianxia-tang': { grad: 'linear-gradient(145deg,#eab308 0%,#854d0e 100%)', tag: '6分钟', h: 'h-48' },
+      'yin-er-geng': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '汤羹', h: 'h-36' },
+      'luobo-niurou-tang': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '汤羹', h: 'h-40' },
+      'dan-chaofan': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '10分钟', h: 'h-44' },
+      'fanqie-mian': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '12分钟', h: 'h-48' },
+      'chao-niangao': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '15分钟', h: 'h-36' },
+      'peigen-chaofan': { grad: 'linear-gradient(145deg,#a78bfa 0%,#5b21b6 100%)', tag: '12分钟', h: 'h-40' },
+      'jiaozi-baochao': { grad: 'linear-gradient(145deg,#fb923c 0%,#9a3412 100%)', tag: '12分钟', h: 'h-44' },
+      'zhajiang-mian': { grad: 'linear-gradient(145deg,#eab308 0%,#854d0e 100%)', tag: '主食', h: 'h-48' },
+      'curry-fan': { grad: 'linear-gradient(145deg,#ff6b4a 0%,#c92a2a 100%)', tag: '主食', h: 'h-36' },
+      'chao-hexian': { grad: 'linear-gradient(145deg,#f59f00 0%,#d9480f 100%)', tag: '15分钟', h: 'h-40' },
+      'shuangpi-nai': { grad: 'linear-gradient(145deg,#40c057 0%,#2b8a3e 100%)', tag: '甜品', h: 'h-44' },
+      'hongtang-ciba': { grad: 'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)', tag: '15分钟', h: 'h-48' },
+      'nangua-zhao': { grad: 'linear-gradient(145deg,#fb7185 0%,#9f1239 100%)', tag: '甜品', h: 'h-36' },
+      'xiangjiao-su': { grad: 'linear-gradient(145deg,#a78bfa 0%,#5b21b6 100%)', tag: '15分钟', h: 'h-40' }
+    };
+
+    const FALLBACK_GRADS = [
+      'linear-gradient(145deg,#ff6b6b 0%,#c92a2a 100%)',
+      'linear-gradient(145deg,#ffa94d 0%,#d9480f 100%)',
+      'linear-gradient(145deg,#38bdf8 0%,#0369a1 100%)',
+      'linear-gradient(145deg,#a78bfa 0%,#6d28d9 100%)'
+    ];
+
+    function getPoster(d) {
+      if (DISH_POSTERS[d.id]) return DISH_POSTERS[d.id];
+      const idx = Math.abs((d.name || '').charCodeAt(0) || 0) % FALLBACK_GRADS.length;
+      return { grad: FALLBACK_GRADS[idx], tag: normalizeCat(d.category), h: 'h-40' };
+    }
+
+    const BASE_DISHES = [
+      { id: 'fanqie-niunan', name: '番茄炖牛腩', emoji: '🍅', category: '家常菜', time: 55, popularity: 99, baseServings: 2, likes: '2.4w',
+        ingredients: [{ name: '牛腩', amount: 400, unit: 'g', group: '肉禽蛋' }, { name: '番茄', amount: 3, unit: '个', group: '蔬菜' }, { name: '土豆', amount: 1, unit: '个', group: '蔬菜' }, { name: '洋葱', amount: 0.5, unit: '个', group: '蔬菜' }, { name: '生姜', amount: 4, unit: '片', group: '调料' }, { name: '生抽', amount: 2, unit: '勺', group: '调料' }, { name: '番茄酱', amount: 2, unit: '勺', group: '调料' }],
+        steps: ['牛腩切块冷水焯水洗净。', '番茄去皮切丁，洋葱土豆切块。', '炒香洋葱姜片，一半番茄+番茄酱炒出红油。', '下牛腩、生抽与足量开水炖 40 分钟。', '放剩余番茄和土豆再炖 15 分钟收汁。'],
+        tip: '一定要加开水炖，牛腩才软烂不发柴。' },
+      { id: 'gongbao-jiding', name: '宫保鸡丁', emoji: '🥜', category: '家常菜', time: 20, popularity: 96, baseServings: 2, likes: '1.8w',
+        ingredients: [{ name: '鸡腿肉', amount: 300, unit: 'g', group: '肉禽蛋' }, { name: '熟花生米', amount: 50, unit: 'g', group: '调料' }, { name: '黄瓜', amount: 0.5, unit: '根', group: '蔬菜' }, { name: '干辣椒', amount: 6, unit: '个', group: '调料' }, { name: '大葱段', amount: 1, unit: '根', group: '蔬菜' }, { name: '香醋', amount: 2, unit: '勺', group: '调料' }, { name: '生抽', amount: 2, unit: '勺', group: '调料' }, { name: '白糖', amount: 1.5, unit: '勺', group: '调料' }],
+        steps: ['鸡腿肉切丁腌制 10 分钟。', '调碗汁：2醋+2生抽+1.5糖+半勺淀粉+2水。', '鸡丁滑熟盛出，爆香花椒干辣椒和葱白。', '倒入鸡丁黄瓜丁和碗汁翻匀，关火拌花生米。'],
+        tip: '花生米关火后再放，口感才脆。' },
+      { id: 'tangcu-paigu', name: '糖醋排骨', emoji: '🍖', category: '家常菜', time: 40, popularity: 95, baseServings: 2, likes: '1.6w',
+        ingredients: [{ name: '猪肋排', amount: 450, unit: 'g', group: '肉禽蛋' }, { name: '冰糖', amount: 30, unit: 'g', group: '调料' }, { name: '陈醋', amount: 4, unit: '勺', group: '调料' }, { name: '生抽', amount: 2, unit: '勺', group: '调料' }, { name: '料酒', amount: 1, unit: '勺', group: '调料' }, { name: '熟白芝麻', amount: 5, unit: 'g', group: '调料' }],
+        steps: ['排骨焯水擦干，少油煎至两面金黄。', '加 1料酒+2生抽+3糖+4醋+5开水，补开水没过排骨。', '小火焖 25 分钟后大火收汁，起锅点半勺醋撒芝麻。'],
+        tip: '出锅前再点半勺醋，香气翻倍。' },
+      { id: 'suanrong-fensi-xia', name: '蒜蓉粉丝蒸虾', emoji: '🦐', category: '家常菜', time: 18, popularity: 94, baseServings: 2, likes: '1.5w',
+        ingredients: [{ name: '鲜基围虾', amount: 12, unit: '只', group: '肉禽蛋' }, { name: '龙口粉丝', amount: 1, unit: '把', group: '调料' }, { name: '大蒜', amount: 1, unit: '头', group: '蔬菜' }, { name: '小米辣', amount: 1, unit: '个', group: '蔬菜' }, { name: '蒸鱼豉油', amount: 2, unit: '勺', group: '调料' }, { name: '小葱', amount: 2, unit: '根', group: '蔬菜' }],
+        steps: ['粉丝泡软铺底，虾开背去虾线摆上。', '一半蒜末炸微黄，拌入一半生蒜、蚝油和蒸鱼豉油。', '铺蒜蓉上锅蒸 5–6 分钟，撒葱花淋热油。'],
+        tip: '「金银蒜」是餐厅级鲜香的秘诀。' },
+      { id: 'kongqizhaguo-jichi', name: '空气炸锅鸡翅', emoji: '🍗', category: '家常菜', time: 25, popularity: 95, baseServings: 2, likes: '3.1w',
+        ingredients: [{ name: '鸡翅中', amount: 8, unit: '个', group: '肉禽蛋' }, { name: '大蒜', amount: 5, unit: '瓣', group: '蔬菜' }, { name: '生抽', amount: 2, unit: '勺', group: '调料' }, { name: '蚝油', amount: 1, unit: '勺', group: '调料' }, { name: '黑胡椒粉', amount: 0.5, unit: '勺', group: '调料' }],
+        steps: ['鸡翅划刀吸干水分，加调料腌 30 分钟。', '空气炸锅 180°C 烤 12 分钟，翻面再烤 8–10 分钟。'],
+        tip: '最后几分钟把蒜末拨开，避免烤糊发苦。' },
+      { id: 'qingjiao-tusi', name: '青椒炒肉丝', emoji: '🫑', category: '快手菜', time: 12, popularity: 93, baseServings: 2, likes: '1.2w',
+        ingredients: [{ name: '猪肉', amount: 200, unit: 'g', group: '肉禽蛋' }, { name: '青椒', amount: 4, unit: '个', group: '蔬菜' }, { name: '大蒜', amount: 3, unit: '瓣', group: '蔬菜' }, { name: '生抽', amount: 1.5, unit: '勺', group: '调料' }, { name: '老抽', amount: 0.5, unit: '勺', group: '调料' }],
+        steps: ['肉丝加生抽、老抽、淀粉和油抓匀。', '青椒不放油干煸出虎皮盛出。', '滑散肉丝爆香蒜片，倒回青椒大火翻炒调味。'],
+        tip: '先干煸青椒，香味明显提升。' },
+      { id: 'fanqie-chao-dan', name: '番茄炒蛋', emoji: '🥚', category: '快手菜', time: 10, popularity: 97, baseServings: 2, likes: '2.9w',
+        ingredients: [{ name: '鸡蛋', amount: 3, unit: '个', group: '肉禽蛋' }, { name: '番茄', amount: 2, unit: '个', group: '蔬菜' }, { name: '小葱', amount: 1, unit: '根', group: '蔬菜' }, { name: '白糖', amount: 0.5, unit: '勺', group: '调料' }],
+        steps: ['鸡蛋加少许盐和 1 勺水打散炒嫩盛出。', '番茄加一点盐炒出沙，倒回鸡蛋拌匀加半勺糖提鲜。'],
+        tip: '蛋液加一勺清水炒出来更蓬松嫩滑。' },
+      { id: 'hongshao-roumo-qiezi', name: '肉末烧茄子', emoji: '🍆', category: '快手菜', time: 18, popularity: 90, baseServings: 2, likes: '9.8k',
+        ingredients: [{ name: '长茄子', amount: 2, unit: '根', group: '蔬菜' }, { name: '猪肉末', amount: 120, unit: 'g', group: '肉禽蛋' }, { name: '豆瓣酱', amount: 1, unit: '勺', group: '调料' }, { name: '大蒜', amount: 4, unit: '瓣', group: '蔬菜' }, { name: '生抽', amount: 2, unit: '勺', group: '调料' }],
+        steps: ['茄子切条盐腌 10 分钟挤水，裹薄淀粉少油煎软。', '肉末炒散加豆瓣酱蒜末出红油，下茄子生抽焖 3 分钟。'],
+        tip: '盐腌挤水再裹淀粉，不用油炸也不腻。' },
+      { id: 'lajiao-pida', name: '擂椒皮蛋', emoji: '🌶️', category: '快手菜', time: 12, popularity: 87, baseServings: 2, likes: '8.6k',
+        ingredients: [{ name: '螺丝椒', amount: 5, unit: '根', group: '蔬菜' }, { name: '皮蛋', amount: 3, unit: '个', group: '肉禽蛋' }, { name: '大蒜', amount: 5, unit: '瓣', group: '蔬菜' }, { name: '香醋', amount: 1.5, unit: '勺', group: '调料' }, { name: '香油', amount: 1, unit: '勺', group: '调料' }],
+        steps: ['青椒干烙至虎皮状，撕去部分焦皮。', '和大蒜、盐捣碎，拌入切块皮蛋、生抽香醋香油。'],
+        tip: '用玻璃杯底压碎一样顺手。' },
+      { id: 'suanrong-xilanhua', name: '蒜蓉西兰花', emoji: '🥦', category: '减脂', time: 10, popularity: 89, baseServings: 2, likes: '1.1w',
+        ingredients: [{ name: '西兰花', amount: 1, unit: '颗', group: '蔬菜' }, { name: '大蒜', amount: 4, unit: '瓣', group: '蔬菜' }, { name: '蚝油', amount: 1, unit: '勺', group: '调料' }],
+        steps: ['水开加几滴油和盐，西兰花焯水 1 分钟。', '蒜末爆香，下西兰花大火翻炒加蚝油出锅。'],
+        tip: '焯水加油，颜色翠绿不发黄。' },
+      { id: 'qingzheng-luyu', name: '清蒸鲈鱼', emoji: '🐟', category: '减脂', time: 18, popularity: 91, baseServings: 2, likes: '1.3w',
+        ingredients: [{ name: '鲈鱼', amount: 1, unit: '条', group: '肉禽蛋' }, { name: '大葱丝', amount: 1, unit: '根', group: '蔬菜' }, { name: '姜丝', amount: 1, unit: '块', group: '调料' }, { name: '蒸鱼豉油', amount: 3, unit: '勺', group: '调料' }],
+        steps: ['鱼身垫葱姜架空，水开大火蒸 7–8 分钟焖 2 分钟。', '倒掉腥水换新葱姜丝，浇热油再淋蒸鱼豉油。'],
+        tip: '先倒腥水→热油→豉油，顺序别反。' },
+      { id: 'heijiao-jixiongrou-wan', name: '黑椒鸡胸肉沙拉', emoji: '🥗', category: '减脂', time: 15, popularity: 88, baseServings: 2, likes: '1.9w',
+        ingredients: [{ name: '鸡胸肉', amount: 260, unit: 'g', group: '肉禽蛋' }, { name: '沙拉菜', amount: 120, unit: 'g', group: '蔬菜' }, { name: '小番茄', amount: 10, unit: '颗', group: '蔬菜' }, { name: '鸡蛋', amount: 2, unit: '个', group: '肉禽蛋' }, { name: '黑胡椒海盐', amount: 1, unit: '勺', group: '调料' }],
+        steps: ['鸡胸肉片薄腌制，每面煎 2.5 分钟关火焖 2 分钟。', '切块铺在沙拉菜、小番茄和煮蛋上即可。'],
+        tip: '片薄+余温焖熟，多汁不发柴。' },
+      { id: 'yumi-paigu-tang', name: '玉米山药排骨汤', emoji: '🥣', category: '汤羹', time: 60, popularity: 92, baseServings: 2, likes: '1.4w',
+        ingredients: [{ name: '排骨', amount: 350, unit: 'g', group: '肉禽蛋' }, { name: '甜玉米', amount: 1, unit: '根', group: '蔬菜' }, { name: '铁棍山药', amount: 1, unit: '根', group: '蔬菜' }, { name: '胡萝卜', amount: 0.5, unit: '根', group: '蔬菜' }, { name: '姜片', amount: 3, unit: '片', group: '调料' }],
+        steps: ['排骨焯水洗净，加玉米姜片和热水小火炖 40 分钟。', '加山药胡萝卜再炖 15 分钟，加盐出锅。'],
+        tip: '切山药记得戴手套防手痒。' },
+      { id: 'zidai-huatui-tang', name: '丝瓜口蘑蛋花汤', emoji: '🍄', category: '汤羹', time: 12, popularity: 86, baseServings: 2, likes: '7.5k',
+        ingredients: [{ name: '丝瓜', amount: 1, unit: '根', group: '蔬菜' }, { name: '口蘑', amount: 6, unit: '朵', group: '蔬菜' }, { name: '鸡蛋', amount: 2, unit: '个', group: '肉禽蛋' }, { name: '虾皮', amount: 5, unit: 'g', group: '调料' }],
+        steps: ['煎蛋冲入滚开水出奶白汤，下口蘑虾皮煮 3 分钟。', '下丝瓜煮 2 分钟，加盐胡椒粉和香油。'],
+        tip: '煎蛋后冲开水，汤自然奶白鲜美。' },
+      { id: 'dianfanbao-menfan', name: '腊肠土豆焖饭', emoji: '🍚', category: '主食', time: 35, popularity: 96, baseServings: 2, likes: '2.7w',
+        ingredients: [{ name: '大米', amount: 180, unit: 'g', group: '调料' }, { name: '广式腊肠', amount: 2, unit: '根', group: '肉禽蛋' }, { name: '土豆', amount: 1, unit: '个', group: '蔬菜' }, { name: '青豆玉米', amount: 60, unit: 'g', group: '蔬菜' }, { name: '香菇', amount: 3, unit: '朵', group: '蔬菜' }],
+        steps: ['大米加水略少于平时，铺上腊肠土豆香菇青豆。', '淋生抽蚝油老抽香油，按煮饭键跳保温焖 5 分钟拌匀。'],
+        tip: '水量比平时少 10%，米饭粒粒分明。' },
+      { id: 'congyou-banmian', name: '葱油拌面', emoji: '🍜', category: '主食', time: 15, popularity: 93, baseServings: 2, likes: '1.7w',
+        ingredients: [{ name: '小香葱', amount: 1, unit: '大把', group: '蔬菜' }, { name: '面条', amount: 220, unit: 'g', group: '调料' }, { name: '生抽', amount: 3, unit: '勺', group: '调料' }, { name: '老抽', amount: 1.5, unit: '勺', group: '调料' }, { name: '白糖', amount: 1, unit: '勺', group: '调料' }],
+        steps: ['小葱擦干小火炸至焦香，关火加生抽老抽白糖熬成葱油酱。', '面条煮熟沥干拌入 2–3 勺葱油即可。'],
+        tip: '一次多熬点装瓶冷藏，吃一周没问题。' },
+      { id: 'suanlafen', name: '酸辣红薯粉', emoji: '🥢', category: '主食', time: 15, popularity: 85, baseServings: 2, likes: '1.1w',
+        ingredients: [{ name: '红薯粉条', amount: 150, unit: 'g', group: '调料' }, { name: '豆芽青菜', amount: 100, unit: 'g', group: '蔬菜' }, { name: '陈醋', amount: 3, unit: '勺', group: '调料' }, { name: '辣椒油', amount: 2, unit: '勺', group: '调料' }, { name: '榨菜', amount: 20, unit: 'g', group: '调料' }],
+        steps: ['红薯粉泡软，碗底放蒜末葱花醋辣油生抽。', '煮熟粉条豆芽冲入热汤撒榨菜花生。'],
+        tip: '加半勺花椒油立刻变街头网红味。' },
+      { id: 'yangzhi-ganlu', name: '杨枝甘露', emoji: '🥭', category: '甜品', time: 20, popularity: 88, baseServings: 2, likes: '2.2w',
+        ingredients: [{ name: '芒果', amount: 2, unit: '个', group: '蔬菜' }, { name: '西柚', amount: 0.25, unit: '个', group: '蔬菜' }, { name: '小西米', amount: 50, unit: 'g', group: '调料' }, { name: '椰浆牛奶', amount: 200, unit: 'ml', group: '调料' }],
+        steps: ['水开下西米煮 15 分钟焖 10 分钟过凉水。', '一半芒果打奶昔，一半切丁，铺西米和西柚粒即可。'],
+        tip: '西米必须开水下锅，冷水会化糊。' }
+,
+      {"id": "hongshao-rou", "name": "家常红烧肉", "emoji": "🥩", "category": "家常菜", "time": 60, "popularity": 98, "baseServings": 2, "likes": "3.6w", "ingredients": [{"name": "五花肉", "amount": 500, "unit": "g", "group": "肉禽蛋"}, {"name": "冰糖", "amount": 25, "unit": "g", "group": "调料"}, {"name": "生抽", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "老抽", "amount": 1, "unit": "勺", "group": "调料"}, {"name": "料酒", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "八角", "amount": 2, "unit": "颗", "group": "调料"}], "steps": ["五花肉切块冷水焯水洗净沥干。", "小火煸出多余油脂至表面微黄。", "冰糖炒出枣红糖色，下肉翻匀上色。", "加料酒生抽老抽八角和没过肉的开水小火焖 45 分钟，大火收汁。"], "tip": "一定要用开水炖，出锅肥而不腻入口即化。"},
+      {"id": "mapo-doufu", "name": "麻婆豆腐", "emoji": "🧈", "category": "家常菜", "time": 15, "popularity": 95, "baseServings": 2, "likes": "2.3w", "ingredients": [{"name": "嫩豆腐", "amount": 1, "unit": "盒", "group": "蔬菜"}, {"name": "牛肉末", "amount": 100, "unit": "g", "group": "肉禽蛋"}, {"name": "豆瓣酱", "amount": 1.5, "unit": "勺", "group": "调料"}, {"name": "花椒粉", "amount": 0.5, "unit": "勺", "group": "调料"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}, {"name": "小葱", "amount": 2, "unit": "根", "group": "蔬菜"}], "steps": ["豆腐切块用淡盐水焯 1 分钟不易碎。", "炒香肉末和豆瓣酱蒜末出红油，加适量清水烧开。", "轻轻倒入豆腐煮 5 分钟，分两次勾薄芡。", "出锅撒花椒粉和葱花。"], "tip": "焯盐水＋推锅不猛翻，豆腐才能完整滑嫩。"},
+      {"id": "yuxiang-rousi", "name": "鱼香肉丝", "emoji": "🥢", "category": "家常菜", "time": 20, "popularity": 96, "baseServings": 2, "likes": "2.5w", "ingredients": [{"name": "猪肉", "amount": 220, "unit": "g", "group": "肉禽蛋"}, {"name": "木耳", "amount": 50, "unit": "g", "group": "蔬菜"}, {"name": "胡萝卜", "amount": 0.5, "unit": "根", "group": "蔬菜"}, {"name": "青椒", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "泡椒酱", "amount": 1.5, "unit": "勺", "group": "调料"}, {"name": "香醋", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "白糖", "amount": 1.5, "unit": "勺", "group": "调料"}], "steps": ["肉丝上浆腌制，木耳胡萝卜青椒切丝。", "调鱼香汁：2醋+1.5糖+1.5生抽+半勺淀粉+3水。", "滑散肉丝盛出，炒香泡椒姜蒜出红油。", "下配菜和肉丝，淋碗汁大火收亮出锅。"], "tip": "比例记住甜酸咸香微微辣，拌饭两碗起步。"},
+      {"id": "huiguo-rou", "name": "回锅肉", "emoji": "🥓", "category": "家常菜", "time": 25, "popularity": 93, "baseServings": 2, "likes": "1.9w", "ingredients": [{"name": "五花肉", "amount": 300, "unit": "g", "group": "肉禽蛋"}, {"name": "青蒜苗", "amount": 3, "unit": "根", "group": "蔬菜"}, {"name": "豆瓣酱", "amount": 1, "unit": "勺", "group": "调料"}, {"name": "甜面酱", "amount": 0.5, "unit": "勺", "group": "调料"}, {"name": "生姜", "amount": 3, "unit": "片", "group": "调料"}], "steps": ["五花肉冷水煮 15 分钟至八分熟，放凉切薄片。", "干锅小火煸至微微卷边出灯盏窝。", "下豆瓣酱、甜面酱炒香，倒入青蒜苗杆和叶大火翻匀。"], "tip": "蒜苗杆先下、叶子最后 10 秒放更脆绿。"},
+      {"id": "kele-jichi", "name": "可乐鸡翅", "emoji": "🍗", "category": "家常菜", "time": 25, "popularity": 94, "baseServings": 2, "likes": "2.6w", "ingredients": [{"name": "鸡翅中", "amount": 10, "unit": "个", "group": "肉禽蛋"}, {"name": "可乐", "amount": 300, "unit": "ml", "group": "调料"}, {"name": "生抽", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "老抽", "amount": 0.5, "unit": "勺", "group": "调料"}, {"name": "姜片", "amount": 3, "unit": "片", "group": "调料"}], "steps": ["鸡翅划刀焯水沥干。", "少油煎至两面金黄，放姜片生抽老抽翻匀。", "倒入可乐没过鸡翅，中火焖 15 分钟后大火收浓。"], "tip": "不用额外放糖，收汁时留意别糊锅。"},
+      {"id": "tudou-shaoniu", "name": "土豆炖牛肉", "emoji": "🥔", "category": "家常菜", "time": 55, "popularity": 94, "baseServings": 2, "likes": "2.0w", "ingredients": [{"name": "牛腩", "amount": 380, "unit": "g", "group": "肉禽蛋"}, {"name": "土豆", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "胡萝卜", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "生抽", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "八角", "amount": 1, "unit": "颗", "group": "调料"}], "steps": ["牛肉焯水洗净，炒香姜蒜八角和牛肉。", "加生抽老抽和足量开水小火炖 40 分钟。", "放入土豆胡萝卜再炖 15 分钟至沙绵收汁。"], "tip": "挑黄心土豆，炖完汤汁自带沙沙糯感。"},
+      {"id": "sanjin-tudou-qiezi", "name": "地三鲜", "emoji": "🍆", "category": "家常菜", "time": 20, "popularity": 91, "baseServings": 2, "likes": "1.7w", "ingredients": [{"name": "土豆", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "长茄子", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "青椒", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "大蒜", "amount": 4, "unit": "瓣", "group": "蔬菜"}, {"name": "生抽", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "蚝油", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["土豆茄子切滚刀块，裹薄淀粉用少油半煎熟盛出。", "调汁：生抽+蚝油+少许糖淀粉清水。", "爆香蒜末青椒，倒回土豆茄子和料汁大火裹匀。"], "tip": "家庭版半煎代替油炸，省油又香。"},
+      {"id": "laziji", "name": "香辣辣子鸡", "emoji": "🌶️", "category": "家常菜", "time": 28, "popularity": 90, "baseServings": 2, "likes": "1.5w", "ingredients": [{"name": "鸡腿肉", "amount": 350, "unit": "g", "group": "肉禽蛋"}, {"name": "干辣椒", "amount": 20, "unit": "g", "group": "调料"}, {"name": "花椒", "amount": 1, "unit": "勺", "group": "调料"}, {"name": "大蒜", "amount": 4, "unit": "瓣", "group": "蔬菜"}, {"name": "熟白芝麻", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["鸡腿肉切小丁，生抽料酒盐淀粉腌 15 分钟。", "煎/炸至外皮金黄酥脆盛出。", "小火炒香干辣椒花椒姜蒜，倒回鸡丁翻炒撒芝麻。"], "tip": "也可用空气炸锅 190°C 15 分钟代替油炸。"},
+      {"id": "huangmen-ji", "name": "黄焖鸡米饭", "emoji": "🍲", "category": "家常菜", "time": 35, "popularity": 95, "baseServings": 2, "likes": "2.4w", "ingredients": [{"name": "鸡腿肉", "amount": 400, "unit": "g", "group": "肉禽蛋"}, {"name": "香菇", "amount": 6, "unit": "朵", "group": "蔬菜"}, {"name": "土豆", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "青椒", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "蚝油", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "生抽", "amount": 2, "unit": "勺", "group": "调料"}], "steps": ["鸡腿剁块焯水洗净。", "少油炒香姜蒜鸡块，加香菇、蚝油生抽老抽翻炒。", "加热水炖 15 分钟，放土豆再炖 10 分钟，出锅前放青椒。"], "tip": "留一点浓郁汤汁浇在米饭上绝了。"},
+      {"id": "xiaochao-huangniurou", "name": "小炒黄牛肉", "emoji": "🥩", "category": "家常菜", "time": 15, "popularity": 93, "baseServings": 2, "likes": "2.2w", "ingredients": [{"name": "牛肉", "amount": 250, "unit": "g", "group": "肉禽蛋"}, {"name": "小米辣", "amount": 4, "unit": "个", "group": "蔬菜"}, {"name": "青椒", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "芹菜", "amount": 1, "unit": "把", "group": "蔬菜"}, {"name": "大蒜", "amount": 4, "unit": "瓣", "group": "蔬菜"}], "steps": ["牛肉逆纹切薄片，加生抽淀粉少许油腌制。", "大火滑油至 7 分熟立刻盛出。", "爆香姜蒜辣椒和芹菜段，倒回牛肉大火 15 秒出锅。"], "tip": "全程猛火快炒，牛肉才嫩不老。"},
+      {"id": "suancai-yu", "name": "家常酸菜鱼", "emoji": "🐟", "category": "家常菜", "time": 30, "popularity": 94, "baseServings": 2, "likes": "2.1w", "ingredients": [{"name": "鱼片", "amount": 350, "unit": "g", "group": "肉禽蛋"}, {"name": "酸菜", "amount": 200, "unit": "g", "group": "蔬菜"}, {"name": "金针菇", "amount": 100, "unit": "g", "group": "蔬菜"}, {"name": "干辣椒", "amount": 6, "unit": "个", "group": "调料"}, {"name": "花椒", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["鱼片用盐、蛋清和淀粉抓匀上浆。", "炒香酸菜姜蒜冲开水煮沸，下金针菇煮熟捞出铺碗底。", "转小火逐片下鱼片煮 1 分钟至变白，连汤倒入。", "撒花椒干辣椒蒜末浇热油激香。"], "tip": "酸菜先不放油干炒去水分会更香脆。"},
+      {"id": "doujiao-shao-qiezi", "name": "豆角烧茄子", "emoji": "🫘", "category": "家常菜", "time": 22, "popularity": 88, "baseServings": 2, "likes": "1.1w", "ingredients": [{"name": "长豆角", "amount": 200, "unit": "g", "group": "蔬菜"}, {"name": "长茄子", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "大蒜", "amount": 4, "unit": "瓣", "group": "蔬菜"}, {"name": "生抽", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "蚝油", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["豆角切段焯水 2 分钟，茄子切条煎软。", "爆香一半蒜末，下豆角茄子生抽蚝油焖 3 分钟。", "出锅前撒剩余生蒜末提香。"], "tip": "豆角一定要彻底做熟再吃。"},
+      {"id": "pingu-chao-rou", "name": "香菇炒肉片", "emoji": "🍄", "category": "家常菜", "time": 15, "popularity": 87, "baseServings": 2, "likes": "9.2k", "ingredients": [{"name": "猪肉", "amount": 180, "unit": "g", "group": "肉禽蛋"}, {"name": "香菇", "amount": 8, "unit": "朵", "group": "蔬菜"}, {"name": "青椒", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}], "steps": ["肉片腌制滑熟，香菇切片焯水 1 分钟。", "爆香蒜片下香菇青椒翻炒，倒回肉片加生抽蚝油。"], "tip": "香菇提前焯水能去掉土腥味更鲜甜。"},
+      {"id": "dapan-ji", "name": "简易版大盘鸡", "emoji": "🍗", "category": "家常菜", "time": 40, "popularity": 91, "baseServings": 3, "likes": "1.6w", "ingredients": [{"name": "鸡腿肉", "amount": 500, "unit": "g", "group": "肉禽蛋"}, {"name": "土豆", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "青椒", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "洋葱", "amount": 0.5, "unit": "个", "group": "蔬菜"}, {"name": "豆瓣酱", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["鸡块炒干水分，加豆瓣酱八角姜蒜炒香。", "加开水炖 20 分钟，放土豆再炖 12 分钟。", "出锅前放青椒洋葱大火翻匀，配皮带面更绝。"], "tip": "吃剩汤汁拌宽面是灵魂。"},
+      {"id": "ganbian-sijidou", "name": "干煸四季豆", "emoji": "🫘", "category": "家常菜", "time": 18, "popularity": 90, "baseServings": 2, "likes": "1.3w", "ingredients": [{"name": "四季豆", "amount": 300, "unit": "g", "group": "蔬菜"}, {"name": "猪肉末", "amount": 80, "unit": "g", "group": "肉禽蛋"}, {"name": "干辣椒", "amount": 6, "unit": "个", "group": "调料"}, {"name": "芽菜/榨菜", "amount": 20, "unit": "g", "group": "调料"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}], "steps": ["四季豆掰段擦干，小火少油耐心煸至表面起皱虎皮。", "炒香肉末榨菜干辣椒蒜末，倒回四季豆加生抽炒匀。"], "tip": "务必彻底煸熟断生。"},
+      {"id": "qincai-dougan-rousi", "name": "芹菜豆干炒肉", "emoji": "🥬", "category": "家常菜", "time": 15, "popularity": 88, "baseServings": 2, "likes": "1.0w", "ingredients": [{"name": "芹菜", "amount": 200, "unit": "g", "group": "蔬菜"}, {"name": "香干/豆腐干", "amount": 4, "unit": "片", "group": "蔬菜"}, {"name": "猪肉", "amount": 150, "unit": "g", "group": "肉禽蛋"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}], "steps": ["芹菜切段、豆干切条、肉切丝腌好。", "滑散肉丝，下蒜片豆干芹菜大火快炒加生抽盐。"], "tip": "全程不超过 3 分钟，芹菜脆嫩多汁。"},
+      {"id": "lianou-paigu", "name": "清炒脆藕片", "emoji": "🪷", "category": "家常菜", "time": 12, "popularity": 85, "baseServings": 2, "likes": "7.8k", "ingredients": [{"name": "莲藕", "amount": 1, "unit": "节", "group": "蔬菜"}, {"name": "胡萝卜", "amount": 0.5, "unit": "根", "group": "蔬菜"}, {"name": "木耳", "amount": 40, "unit": "g", "group": "蔬菜"}, {"name": "香醋", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["莲藕切薄片泡水洗去淀粉，焯水 30 秒过凉。", "热锅爆香蒜片，下藕片胡萝卜木耳大火翻炒，起锅沿锅边淋香醋。"], "tip": "出锅前淋一勺白醋/香醋，藕片脆白不发黑。"},
+      {"id": "yandan-baicai", "name": "上汤娃娃菜", "emoji": "🥬", "category": "家常菜", "time": 15, "popularity": 89, "baseServings": 2, "likes": "1.4w", "ingredients": [{"name": "娃娃菜", "amount": 2, "unit": "颗", "group": "蔬菜"}, {"name": "皮蛋", "amount": 1, "unit": "个", "group": "肉禽蛋"}, {"name": "火腿肠/培根", "amount": 50, "unit": "g", "group": "肉禽蛋"}, {"name": "大蒜", "amount": 6, "unit": "瓣", "group": "蔬菜"}], "steps": ["整粒蒜瓣煎至微金黄，加皮蛋丁火腿丁炒香。", "冲入滚开水煮出奶白高汤，放入娃娃菜煮 3 分钟加盐。"], "tip": "整蒜先煎再冲开水是鲜甜秘诀。"},
+      {"id": "shousi-baocai", "name": "手撕包菜", "emoji": "🥬", "category": "快手菜", "time": 10, "popularity": 92, "baseServings": 2, "likes": "1.8w", "ingredients": [{"name": "包菜", "amount": 0.5, "unit": "颗", "group": "蔬菜"}, {"name": "干辣椒", "amount": 4, "unit": "个", "group": "调料"}, {"name": "大蒜", "amount": 4, "unit": "瓣", "group": "蔬菜"}, {"name": "香醋", "amount": 1, "unit": "勺", "group": "调料"}, {"name": "生抽", "amount": 1.5, "unit": "勺", "group": "调料"}], "steps": ["包菜手撕成大片沥干水分。", "爆香蒜片干辣椒花椒，猛火下包菜翻炒至断生。", "加生抽蚝油盐，沿锅边淋半勺醋立刻出锅。"], "tip": "手撕比刀切更挂汁，千万别炒出水。"},
+      {"id": "suanla-tudousi", "name": "酸辣土豆丝", "emoji": "🥔", "category": "快手菜", "time": 10, "popularity": 95, "baseServings": 2, "likes": "2.2w", "ingredients": [{"name": "土豆", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "干辣椒", "amount": 5, "unit": "个", "group": "调料"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}, {"name": "陈醋", "amount": 2, "unit": "勺", "group": "调料"}], "steps": ["土豆切细丝泡水 10 分钟洗去淀粉。", "爆香蒜片干辣椒，大火倒土豆丝快炒 1 分钟。", "分两次淋醋，加盐炒匀即可出锅。"], "tip": "两次淋醋（锅中一次、出锅前一次）更脆爽。"},
+      {"id": "jiucai-chao-dan", "name": "韭菜炒鸡蛋", "emoji": "🥚", "category": "快手菜", "time": 8, "popularity": 91, "baseServings": 2, "likes": "1.5w", "ingredients": [{"name": "韭菜", "amount": 1, "unit": "把", "group": "蔬菜"}, {"name": "鸡蛋", "amount": 3, "unit": "个", "group": "肉禽蛋"}], "steps": ["韭菜洗净切段控干水分，鸡蛋打散。", "先炒鸡蛋至刚凝固盛出。", "少油快速翻炒韭菜 30 秒，倒回鸡蛋加盐拌匀。"], "tip": "韭菜千万别久炒，否则发软出水。"},
+      {"id": "kugua-chao-dan", "name": "黄瓜炒鸡蛋", "emoji": "🥒", "category": "快手菜", "time": 8, "popularity": 88, "baseServings": 2, "likes": "9.5k", "ingredients": [{"name": "黄瓜", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "鸡蛋", "amount": 3, "unit": "个", "group": "肉禽蛋"}, {"name": "胡萝卜", "amount": 0.3, "unit": "根", "group": "蔬菜"}], "steps": ["黄瓜胡萝卜切片，鸡蛋炒嫩盛出。", "爆香蒜片，下黄瓜胡萝卜大火翻炒 1 分钟。", "倒回鸡蛋加盐和少许蚝油出锅。"], "tip": "清脆爽口，夏天没胃口首选。"},
+      {"id": "xia-chao-dan", "name": "滑蛋虾仁", "emoji": "🦐", "category": "快手菜", "time": 12, "popularity": 94, "baseServings": 2, "likes": "2.3w", "ingredients": [{"name": "虾仁", "amount": 180, "unit": "g", "group": "肉禽蛋"}, {"name": "鸡蛋", "amount": 4, "unit": "个", "group": "肉禽蛋"}, {"name": "小葱", "amount": 1, "unit": "根", "group": "蔬菜"}], "steps": ["虾仁加盐白胡椒料酒腌制后滑至变色。", "蛋液加盐、2勺水或牛奶和少许水淀粉打匀，拌入虾仁和葱花。", "锅热关小火倒入，轻轻推拌至刚凝固关火余温熟。"], "tip": "蛋液加少量水淀粉是港式嫩滑秘籍。"},
+      {"id": "suanrong-bocai", "name": "蒜蓉炒菠菜", "emoji": "🥬", "category": "快手菜", "time": 8, "popularity": 86, "baseServings": 2, "likes": "8.1k", "ingredients": [{"name": "菠菜", "amount": 1, "unit": "把", "group": "蔬菜"}, {"name": "大蒜", "amount": 4, "unit": "瓣", "group": "蔬菜"}], "steps": ["菠菜焯水 20 秒去草酸捞出挤干。", "爆香蒜末，倒入菠菜大火翻匀加盐即可。"], "tip": "焯水去草酸更顺口健康。"},
+      {"id": "doufu-chao-dan", "name": "葱香煎豆腐", "emoji": "🧈", "category": "快手菜", "time": 12, "popularity": 87, "baseServings": 2, "likes": "1.1w", "ingredients": [{"name": "老豆腐", "amount": 1, "unit": "块", "group": "蔬菜"}, {"name": "鸡蛋", "amount": 1, "unit": "个", "group": "肉禽蛋"}, {"name": "小葱", "amount": 2, "unit": "根", "group": "蔬菜"}, {"name": "生抽", "amount": 1.5, "unit": "勺", "group": "调料"}], "steps": ["老豆腐切片沾一层蛋液，小火煎至两面金黄。", "淋生抽蚝油少许清水焖 1 分钟，撒葱花出锅。"], "tip": "煎时别急着翻面，定型后再翻不碎。"},
+      {"id": "heijiao-yangcong-niu", "name": "黑椒洋葱炒牛肉", "emoji": "🧅", "category": "快手菜", "time": 12, "popularity": 90, "baseServings": 2, "likes": "1.4w", "ingredients": [{"name": "牛肉", "amount": 220, "unit": "g", "group": "肉禽蛋"}, {"name": "洋葱", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "黑胡椒粉", "amount": 1, "unit": "勺", "group": "调料"}, {"name": "蚝油", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["牛肉切片上浆滑熟盛出。", "洋葱炒出甜香略微透明，倒回牛肉加黑椒汁和蚝油翻匀。"], "tip": "黑椒现磨味道更浓郁。"},
+      {"id": "nangua-chao-baihe", "name": "清甜炒南瓜", "emoji": "🎃", "category": "快手菜", "time": 15, "popularity": 84, "baseServings": 2, "likes": "7.2k", "ingredients": [{"name": "南瓜", "amount": 300, "unit": "g", "group": "蔬菜"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}, {"name": "小葱", "amount": 1, "unit": "根", "group": "蔬菜"}], "steps": ["南瓜切片，少油爆香蒜片下南瓜翻炒。", "加半碗热水盖盖焖 6 分钟至软糯，加盐撒葱花。"], "tip": "贝贝南瓜连皮也能吃，更粉甜。"},
+      {"id": "jinzhengu-feiniu", "name": "酸汤肥牛金针菇", "emoji": "🥩", "category": "快手菜", "time": 15, "popularity": 95, "baseServings": 2, "likes": "2.7w", "ingredients": [{"name": "肥牛卷", "amount": 250, "unit": "g", "group": "肉禽蛋"}, {"name": "金针菇", "amount": 150, "unit": "g", "group": "蔬菜"}, {"name": "黄灯笼辣酱", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "小米辣", "amount": 2, "unit": "个", "group": "蔬菜"}], "steps": ["肥牛焯水 15 秒捞出备用。", "炒香姜蒜和黄灯笼辣酱冲开水，下金针菇煮 2 分钟。", "放入肥牛煮 30 秒，淋少许白醋和小米辣。"], "tip": "汤汁酸辣鲜香，泡饭超级过瘾。"},
+      {"id": "xianggu-youcai", "name": "蚝油香菇油菜", "emoji": "🥬", "category": "快手菜", "time": 10, "popularity": 87, "baseServings": 2, "likes": "9.9k", "ingredients": [{"name": "油菜/青菜", "amount": 300, "unit": "g", "group": "蔬菜"}, {"name": "香菇", "amount": 6, "unit": "朵", "group": "蔬菜"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}, {"name": "蚝油", "amount": 1.5, "unit": "勺", "group": "调料"}], "steps": ["油菜焯水摆盘，香菇切片焯水。", "炒香蒜末下香菇蚝油生抽勾薄芡，浇在油菜上。"], "tip": "宴客解腻青菜首选，颜值高。"},
+      {"id": "chaodouya", "name": "韭菜炒豆芽", "emoji": "🌱", "category": "快手菜", "time": 8, "popularity": 83, "baseServings": 2, "likes": "6.4k", "ingredients": [{"name": "黄豆芽/绿豆芽", "amount": 250, "unit": "g", "group": "蔬菜"}, {"name": "韭菜", "amount": 80, "unit": "g", "group": "蔬菜"}, {"name": "干辣椒", "amount": 3, "unit": "个", "group": "调料"}], "steps": ["爆香干辣椒蒜片，猛火下豆芽翻炒 1 分钟。", "放韭菜段、生抽、几滴香醋快炒 20 秒出锅。"], "tip": "放一点醋可以锁住豆芽脆感。"},
+      {"id": "liangban-xilanhua-mu", "name": "凉拌木耳西兰花", "emoji": "🥗", "category": "减脂", "time": 10, "popularity": 86, "baseServings": 2, "likes": "1.0w", "ingredients": [{"name": "木耳", "amount": 80, "unit": "g", "group": "蔬菜"}, {"name": "西兰花", "amount": 1, "unit": "颗", "group": "蔬菜"}, {"name": "胡萝卜", "amount": 0.5, "unit": "根", "group": "蔬菜"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}, {"name": "香醋", "amount": 2, "unit": "勺", "group": "调料"}], "steps": ["泡发木耳、西兰花、胡萝卜分别焯熟过凉水。", "加蒜末、生抽、香醋、小米辣和一点香油拌匀。"], "tip": "一次拌一盆放冰箱，当晚餐配菜超省心。"},
+      {"id": "donggua-xia-ren", "name": "冬瓜闷虾仁", "emoji": "🦐", "category": "减脂", "time": 15, "popularity": 88, "baseServings": 2, "likes": "1.2w", "ingredients": [{"name": "冬瓜", "amount": 300, "unit": "g", "group": "蔬菜"}, {"name": "虾仁", "amount": 150, "unit": "g", "group": "肉禽蛋"}, {"name": "小葱", "amount": 2, "unit": "根", "group": "蔬菜"}], "steps": ["冬瓜切薄片，少油煸炒至微透明。", "加热水煮 4 分钟，下虾仁煮 2 分钟至变色，加盐白胡椒出锅。"], "tip": "清爽低脂高蛋白，几乎零负担。"},
+      {"id": "shuizhu-jixiong", "name": "凉拌鸡丝", "emoji": "🍗", "category": "减脂", "time": 18, "popularity": 89, "baseServings": 2, "likes": "1.6w", "ingredients": [{"name": "鸡胸肉", "amount": 250, "unit": "g", "group": "肉禽蛋"}, {"name": "黄瓜", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "大蒜", "amount": 3, "unit": "瓣", "group": "蔬菜"}, {"name": "辣椒油", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["鸡胸肉冷水加姜片料酒煮 12 分钟焖凉撕成丝。", "黄瓜切丝铺底，拌入蒜末生抽香醋和少量辣油。"], "tip": "煮熟后顺纹理撕丝，比切更入味。"},
+      {"id": "koumo-jian", "name": "黑椒蒜香口蘑", "emoji": "🍄", "category": "减脂", "time": 10, "popularity": 90, "baseServings": 2, "likes": "1.9w", "ingredients": [{"name": "口蘑", "amount": 12, "unit": "朵", "group": "蔬菜"}, {"name": "黑胡椒粉", "amount": 0.5, "unit": "勺", "group": "调料"}, {"name": "大蒜", "amount": 2, "unit": "瓣", "group": "蔬菜"}], "steps": ["口蘑去蒂洗净，碗口朝上平铺平底锅。", "小火慢煎至碗里渗出满满鲜汤，撒海盐黑胡椒即可。"], "tip": "这口“菌菇鲜汤”完全不用加水。"},
+      {"id": "bohe-baicai-doufu", "name": "白菜豆腐煲", "emoji": "🥬", "category": "减脂", "time": 15, "popularity": 87, "baseServings": 2, "likes": "1.1w", "ingredients": [{"name": "大白菜", "amount": 300, "unit": "g", "group": "蔬菜"}, {"name": "豆腐", "amount": 1, "unit": "块", "group": "蔬菜"}, {"name": "香菇", "amount": 4, "unit": "朵", "group": "蔬菜"}], "steps": ["白菜切段、豆腐煎微黄。", "砂锅放白菜香菇豆腐加热水焖 8 分钟，加盐白胡椒出锅。"], "tip": "热腾腾一锅不到 250 千卡。"},
+      {"id": "kao-nangua-hongshu", "name": "空气炸锅烤红薯", "emoji": "🍠", "category": "减脂", "time": 35, "popularity": 91, "baseServings": 2, "likes": "2.1w", "ingredients": [{"name": "红薯", "amount": 2, "unit": "个", "group": "蔬菜"}], "steps": ["红薯洗净擦干扎几个小孔。", "空气炸锅 200°C 烤 20 分钟，翻面再烤 15 分钟至流蜜。"], "tip": "选蜜薯或烟薯 25 号，烤完像甜品一样香甜。"},
+      {"id": "fanqie-dan-tang", "name": "番茄豆腐蛋花汤", "emoji": "🍅", "category": "汤羹", "time": 10, "popularity": 91, "baseServings": 2, "likes": "1.3w", "ingredients": [{"name": "番茄", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "嫩豆腐", "amount": 1, "unit": "盒", "group": "蔬菜"}, {"name": "鸡蛋", "amount": 2, "unit": "个", "group": "肉禽蛋"}], "steps": ["番茄炒出沙加开水，放豆腐丁煮 3 分钟。", "淋薄淀粉水，缓缓倒入蛋液成蛋花，加盐香油葱花。"], "tip": "加一点薄芡，蛋花才会飘成漂亮云朵。"},
+      {"id": "haidai-paigu-tang", "name": "海带排骨汤", "emoji": "🥣", "category": "汤羹", "time": 50, "popularity": 89, "baseServings": 2, "likes": "1.0w", "ingredients": [{"name": "排骨", "amount": 350, "unit": "g", "group": "肉禽蛋"}, {"name": "海带结", "amount": 150, "unit": "g", "group": "蔬菜"}, {"name": "姜片", "amount": 3, "unit": "片", "group": "调料"}], "steps": ["排骨焯水洗净，加姜片和热水炖 35 分钟。", "放洗净的海带结再炖 15 分钟加盐调味。"], "tip": "鲜甜解腻，配硬菜一绝。"},
+      {"id": "donggua-wanzi-tang", "name": "冬瓜丸子汤", "emoji": "🍲", "category": "汤羹", "time": 20, "popularity": 88, "baseServings": 2, "likes": "1.2w", "ingredients": [{"name": "冬瓜", "amount": 300, "unit": "g", "group": "蔬菜"}, {"name": "猪肉末", "amount": 180, "unit": "g", "group": "肉禽蛋"}, {"name": "姜丝", "amount": 1, "unit": "块", "group": "调料"}], "steps": ["肉末加盐生抽姜末淀粉顺时针搅上劲。", "水微沸挤入肉丸煮浮起，下冬瓜片煮至透明加盐胡椒。"], "tip": "肉丸下锅时火转小，丸子才嫩不散。"},
+      {"id": "zidai-xianxia-tang", "name": "紫菜虾皮蛋花汤", "emoji": "🥣", "category": "汤羹", "time": 6, "popularity": 90, "baseServings": 2, "likes": "1.4w", "ingredients": [{"name": "紫菜", "amount": 10, "unit": "g", "group": "蔬菜"}, {"name": "虾皮", "amount": 10, "unit": "g", "group": "调料"}, {"name": "鸡蛋", "amount": 1, "unit": "个", "group": "肉禽蛋"}], "steps": ["碗底放撕碎紫菜、虾皮、葱花、盐、白胡椒和香油。", "水开甩蛋花，连滚汤直接冲入碗中激香。"], "tip": "5 分钟救场万能快手汤。"},
+      {"id": "yin-er-geng", "name": "冰糖银耳雪梨羹", "emoji": "🍐", "category": "汤羹", "time": 45, "popularity": 87, "baseServings": 2, "likes": "1.5w", "ingredients": [{"name": "银耳", "amount": 0.5, "unit": "朵", "group": "蔬菜"}, {"name": "雪梨", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "冰糖", "amount": 20, "unit": "g", "group": "调料"}], "steps": ["银耳泡发撕越碎越易出胶。", "加足水大火烧开转小火炖 30 分钟，放雪梨块和冰糖再炖 15 分钟。"], "tip": "撕碎＋冷水下锅煮更易出胶质。"},
+      {"id": "luobo-niurou-tang", "name": "白萝卜牛肉汤", "emoji": "🥣", "category": "汤羹", "time": 60, "popularity": 90, "baseServings": 2, "likes": "1.3w", "ingredients": [{"name": "牛腩", "amount": 350, "unit": "g", "group": "肉禽蛋"}, {"name": "白萝卜", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "生姜", "amount": 4, "unit": "片", "group": "调料"}], "steps": ["牛腩焯水洗净加姜片开水炖 45 分钟。", "下白萝卜块再炖 15 分钟，出锅加盐白胡椒和香菜。"], "tip": "秋冬喝一碗浑身暖呼呼。"},
+      {"id": "dan-chaofan", "name": "黄金蛋炒饭", "emoji": "🍚", "category": "主食", "time": 10, "popularity": 96, "baseServings": 2, "likes": "2.8w", "ingredients": [{"name": "隔夜米饭", "amount": 2, "unit": "碗", "group": "调料"}, {"name": "鸡蛋", "amount": 3, "unit": "个", "group": "肉禽蛋"}, {"name": "小葱", "amount": 2, "unit": "根", "group": "蔬菜"}], "steps": ["蛋黄提前拌匀包裹冷米饭（每粒金黄不粘）。", "大火炒散蛋饭至米粒在锅里跳动，加蛋白、盐和葱花。"], "tip": "隔夜冷藏米饭炒出来粒粒分明。"},
+      {"id": "fanqie-mian", "name": "番茄鸡蛋面", "emoji": "🍜", "category": "主食", "time": 12, "popularity": 93, "baseServings": 2, "likes": "1.9w", "ingredients": [{"name": "面条", "amount": 200, "unit": "g", "group": "调料"}, {"name": "番茄", "amount": 2, "unit": "个", "group": "蔬菜"}, {"name": "鸡蛋", "amount": 2, "unit": "个", "group": "肉禽蛋"}], "steps": ["煎蛋盛出，番茄炒出红汁加开水煮开。", "下面条煮熟放鸡蛋加盐生抽，撒葱花出锅。"], "tip": "最后淋几滴香油香到心坎里。"},
+      {"id": "chao-niangao", "name": "酱香炒年糕", "emoji": "🍢", "category": "主食", "time": 15, "popularity": 88, "baseServings": 2, "likes": "1.2w", "ingredients": [{"name": "年糕", "amount": 300, "unit": "g", "group": "调料"}, {"name": "大白菜", "amount": 150, "unit": "g", "group": "蔬菜"}, {"name": "猪肉", "amount": 120, "unit": "g", "group": "肉禽蛋"}, {"name": "生抽", "amount": 2, "unit": "勺", "group": "调料"}], "steps": ["肉丝炒熟，下白菜帮炒软，倒入年糕和少量水焖软。", "加生抽老抽蚝油大火收汁拌匀。"], "tip": "年糕加两勺水盖盖焖 2 分钟才糯不硬。"},
+      {"id": "peigen-chaofan", "name": "培根玉米炒饭", "emoji": "🥓", "category": "主食", "time": 12, "popularity": 89, "baseServings": 2, "likes": "1.4w", "ingredients": [{"name": "米饭", "amount": 2, "unit": "碗", "group": "调料"}, {"name": "培根", "amount": 3, "unit": "片", "group": "肉禽蛋"}, {"name": "玉米粒", "amount": 60, "unit": "g", "group": "蔬菜"}, {"name": "鸡蛋", "amount": 2, "unit": "个", "group": "肉禽蛋"}], "steps": ["培根切丁煎出油脂，倒入蛋液米饭和玉米粒大火炒香。", "加生抽黑胡椒葱花出锅。"], "tip": "用培根自带的油炒饭特别香。"},
+      {"id": "jiaozi-baochao", "name": "脆皮冰花煎饺", "emoji": "🥟", "category": "主食", "time": 12, "popularity": 92, "baseServings": 2, "likes": "2.0w", "ingredients": [{"name": "速冻饺子", "amount": 16, "unit": "个", "group": "肉禽蛋"}, {"name": "面粉", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["平底锅刷油码放饺子，小火煎底微黄。", "淋入面粉水（1勺面粉+半碗水）盖盖焖 6 分钟。", "开盖收干水份即可得到酥脆冰花。"], "tip": "倒扣在盘子上颜值直接拉满。"},
+      {"id": "zhajiang-mian", "name": "老北京炸酱面", "emoji": "🍜", "category": "主食", "time": 25, "popularity": 91, "baseServings": 2, "likes": "1.7w", "ingredients": [{"name": "面条", "amount": 220, "unit": "g", "group": "调料"}, {"name": "猪肉末", "amount": 180, "unit": "g", "group": "肉禽蛋"}, {"name": "黄瓜", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "甜面酱", "amount": 2, "unit": "勺", "group": "调料"}, {"name": "黄豆酱", "amount": 1, "unit": "勺", "group": "调料"}], "steps": ["肉末炒出油，加葱姜末和调好的甜面酱黄豆酱小火熬 10 分钟。", "煮好面条码上黄瓜丝豆芽和热腾腾炸酱。"], "tip": "熬酱时放半勺白糖提鲜解咸。"},
+      {"id": "curry-fan", "name": "浓香咖喱鸡肉饭", "emoji": "🍛", "category": "主食", "time": 25, "popularity": 94, "baseServings": 2, "likes": "2.3w", "ingredients": [{"name": "鸡腿肉", "amount": 300, "unit": "g", "group": "肉禽蛋"}, {"name": "土豆", "amount": 1, "unit": "个", "group": "蔬菜"}, {"name": "胡萝卜", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "洋葱", "amount": 0.5, "unit": "个", "group": "蔬菜"}, {"name": "咖喱块", "amount": 3, "unit": "块", "group": "调料"}], "steps": ["鸡肉土豆胡萝卜洋葱炒香，加热水炖 15 分钟。", "关小火放咖喱块融化搅匀至浓稠，浇米饭上。"], "tip": "出锅前加一勺牛奶，奶香更丝滑。"},
+      {"id": "chao-hexian", "name": "广式干炒牛河", "emoji": "🍜", "category": "主食", "time": 15, "popularity": 90, "baseServings": 2, "likes": "1.5w", "ingredients": [{"name": "河粉", "amount": 300, "unit": "g", "group": "调料"}, {"name": "牛肉", "amount": 150, "unit": "g", "group": "肉禽蛋"}, {"name": "豆芽", "amount": 100, "unit": "g", "group": "蔬菜"}, {"name": "韭黄/小葱", "amount": 50, "unit": "g", "group": "蔬菜"}], "steps": ["牛肉滑油盛出，猛火油润锅下河粉迅速颠炒。", "加生抽老抽上色，倒豆芽韭黄和牛肉炒匀。"], "tip": "锅要热油要够，动作轻柔河粉不易断。"},
+      {"id": "shuangpi-nai", "name": "简易双皮奶", "emoji": "🍮", "category": "甜品", "time": 20, "popularity": 89, "baseServings": 2, "likes": "1.8w", "ingredients": [{"name": "全脂牛奶", "amount": 250, "unit": "ml", "group": "调料"}, {"name": "鸡蛋清", "amount": 2, "unit": "个", "group": "肉禽蛋"}, {"name": "白糖", "amount": 15, "unit": "g", "group": "调料"}], "steps": ["蛋清加白糖搅散，过筛拌入温热牛奶。", "盖保鲜膜扎小孔，水开蒸 12 分钟焖 5 分钟，配芒果或红豆。"], "tip": "务必过筛去气泡，表面才像镜面一样嫩。"},
+      {"id": "hongtang-ciba", "name": "红糖糍粑", "emoji": "🍡", "category": "甜品", "time": 15, "popularity": 86, "baseServings": 2, "likes": "1.3w", "ingredients": [{"name": "糯米粉", "amount": 120, "unit": "g", "group": "调料"}, {"name": "红糖", "amount": 30, "unit": "g", "group": "调料"}, {"name": "熟黄豆粉", "amount": 2, "unit": "勺", "group": "调料"}], "steps": ["糯米粉加温水揉成团压成小条，少油煎至两面鼓起金黄。", "红糖加少许水熬成浓汁淋上，撒黄豆粉。"], "tip": "现煎现吃外脆里糯。"},
+      {"id": "nangua-zhao", "name": "奶香南瓜粥", "emoji": "🥣", "category": "甜品", "time": 25, "popularity": 85, "baseServings": 2, "likes": "1.1w", "ingredients": [{"name": "南瓜", "amount": 250, "unit": "g", "group": "蔬菜"}, {"name": "大米", "amount": 80, "unit": "g", "group": "调料"}, {"name": "牛奶", "amount": 100, "unit": "ml", "group": "调料"}], "steps": ["大米加足水熬至开花，放南瓜丁煮软压泥。", "出锅前倒牛奶搅拌煮沸即可。"], "tip": "清晨喝一碗暖胃又舒服。"},
+      {"id": "xiangjiao-su", "name": "空气炸锅香蕉蛋挞", "emoji": "🍌", "category": "甜品", "time": 15, "popularity": 88, "baseServings": 2, "likes": "1.7w", "ingredients": [{"name": "香蕉", "amount": 1, "unit": "根", "group": "蔬菜"}, {"name": "手抓饼/蛋挞皮", "amount": 4, "unit": "个", "group": "调料"}, {"name": "鸡蛋", "amount": 1, "unit": "个", "group": "肉禽蛋"}], "steps": ["蛋挞皮里放入香蕉片，倒入蛋奶液。", "空气炸锅 180°C 烤 12 分钟至表面微焦。"], "tip": "零门槛高成功率下午茶。"}
+    ];
+
+    const POPULAR_COMBOS = [
+      { id: 'combo-classic-2', title: '经典两人两菜一汤', sub: '番茄牛腩 · 青椒肉丝 · 丝瓜汤', servings: 2, grad: 'linear-gradient(135deg,#ff6b4a,#d9480f)', emoji: '🥘', dishIds: ['fanqie-niunan', 'qingjiao-tusi', 'zidai-huatui-tang'] },
+      { id: 'combo-worker-15', title: '打工人15分钟开饭', sub: '番茄炒蛋 · 青椒肉丝 · 擂椒皮蛋', servings: 2, grad: 'linear-gradient(135deg,#f59f00,#e8590c)', emoji: '⚡', dishIds: ['fanqie-chao-dan', 'qingjiao-tusi', 'lajiao-pida'] },
+      { id: 'combo-party-4', title: '周末招待朋友硬菜', sub: '糖醋排骨 · 蒜蓉虾 · 鸡翅 · 排骨汤', servings: 4, grad: 'linear-gradient(135deg,#ec4899,#be123c)', emoji: '🎉', dishIds: ['tangcu-paigu', 'suanrong-fensi-xia', 'kongqizhaguo-jichi', 'yumi-paigu-tang'] },
+      { id: 'combo-fit', title: '高蛋白低卡减脂餐', sub: '清蒸鲈鱼 · 鸡胸沙拉 · 蒜蓉西兰花', servings: 2, grad: 'linear-gradient(135deg,#22c55e,#0f766e)', emoji: '🥗', dishIds: ['qingzheng-luyu', 'heijiao-jixiongrou-wan', 'suanrong-xilanhua'] },
+      { id: 'combo-lazy', title: '懒人少洗碗一锅出', sub: '腊肠焖饭 · 丝瓜汤 · 杨枝甘露', servings: 2, grad: 'linear-gradient(135deg,#fb923c,#c2410c)', emoji: '🍚', dishIds: ['dianfanbao-menfan', 'zidai-huatui-tang', 'yangzhi-ganlu'] }
+    ];
+
+    const FRIDGE_QUICK_ITEMS = ['番茄', '鸡蛋', '土豆', '豆腐', '五花肉', '牛肉', '鸡腿肉', '鸡胸肉', '鸡翅', '排骨', '猪肉', '虾', '鱼', '青椒', '白菜', '包菜', '西兰花', '茄子', '洋葱', '豆角', '芹菜', '莲藕', '冬瓜', '菠菜', '韭菜', '黄瓜', '木耳', '香菇', '金针菇', '玉米', '山药', '南瓜', '红薯', '米饭', '面条', '年糕', '培根', '芒果'];
+    const PANTRY_KEYWORDS = ['生抽', '老抽', '蚝油', '陈醋', '香醋', '白糖', '冰糖', '料酒', '蒸鱼豉油', '黑胡椒', '生姜', '姜片', '姜丝', '大蒜', '小葱', '小香葱', '大葱', '熟白芝麻', '香油', '辣椒油', '干辣椒', '小米辣', '豆瓣酱', '番茄酱', '榨菜', '虾皮', '椰浆', '牛奶'];
+    const ING_SYNONYMS = [
+      ['番茄', '西红柿'], ['土豆', '马铃薯', '洋芋'], ['青椒', '螺丝椒', '尖椒', '辣椒'],
+      ['猪肉', '猪里脊', '前腿肉', '猪肉末', '肉末', '肉丝'], ['牛肉', '牛腩'], ['排骨', '猪肋排'],
+      ['虾', '基围虾', '大虾', '虾仁'], ['面条', '挂面', '碱面'], ['玉米', '甜玉米', '玉米粒'], ['山药', '铁棍山药'], ['鸡蛋', '蛋', '鸡蛋清'], ['豆腐', '嫩豆腐', '老豆腐', '豆干'], ['白菜', '大白菜', '娃娃菜'], ['鱼', '鲈鱼', '鱼片'], ['牛肉', '牛腩', '牛肉末', '肥牛卷'], ['豆角', '长豆角', '四季豆'], ['米饭', '隔夜米饭', '大米'], ['香菇', '口蘑', '金针菇', '蘑菇']
+    ];
+
+    const STORAGE_KEY = 'xiaozhao_menu_state_v1';
+    let state = {
+      activeTab: 'menu',
+      subTab: 'discover', // discover | combos | fridge
+      searchOpen: false,
+      search: '',
+      category: '全部',
+      fridgeIngredients: [],
+      servings: 2,
+      cart: [],
+      favorites: [],
+      externalBookmarks: [],
+      customDishes: [],
+      checkedShopItems: {},
+      currentDetailId: null,
+      randomPickedIds: []
+    };
+
+    function loadState() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (parsed && typeof parsed === 'object') {
+          state.servings = Number(parsed.servings) >= 1 ? Math.min(12, Number(parsed.servings)) : 2;
+          state.cart = Array.isArray(parsed.cart) ? parsed.cart : [];
+          state.favorites = Array.isArray(parsed.favorites) ? parsed.favorites : [];
+          state.externalBookmarks = Array.isArray(parsed.externalBookmarks) ? parsed.externalBookmarks : [];
+          state.fridgeIngredients = Array.isArray(parsed.fridgeIngredients) ? parsed.fridgeIngredients : [];
+          state.customDishes = Array.isArray(parsed.customDishes) ? parsed.customDishes : [];
+          state.checkedShopItems = parsed.checkedShopItems && typeof parsed.checkedShopItems === 'object' ? parsed.checkedShopItems : {};
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          servings: state.servings,
+          cart: state.cart,
+          favorites: state.favorites,
+          externalBookmarks: state.externalBookmarks,
+          fridgeIngredients: state.fridgeIngredients,
+          customDishes: state.customDishes,
+          checkedShopItems: state.checkedShopItems
+        }));
+      } catch (e) {}
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function sanitizeHttpUrl(raw) {
+      const s = String(raw || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+    function formatAmount(n) {
+      if (!Number.isFinite(n)) return '';
+      const r = Math.round(n * 10) / 10;
+      return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(/\.0$/, '');
+    }
+    function getAllDishes() { return [...state.customDishes, ...BASE_DISHES]; }
+    function getDishById(id) { return getAllDishes().find(d => d.id === id) || null; }
+    function getCartItem(id) { return state.cart.find(i => i.dishId === id) || null; }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 1900);
+    }
+
+    async function copyText(text, msg = '已复制') {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast(msg); return true;
+        }
+      } catch (e) {}
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg); return true; }
+      catch (e) { showToast('复制失败'); return false; }
+      finally { document.body.removeChild(ta); }
+    }
+
+    function detectPlatformFromUrl(url) {
+      const u = String(url || '').toLowerCase();
+      if (u.includes('xiaohongshu.com') || u.includes('xhslink.com')) return '小红书';
+      if (u.includes('bilibili.com') || u.includes('b23.tv')) return 'B站';
+      if (u.includes('douyin.com') || u.includes('iesdouyin.com')) return '抖音';
+      if (u.includes('xiachufang.com')) return '下厨房';
+      if (u.includes('douguo.com')) return '豆果美食';
+      if (u.includes('youtube.com') || u.includes('youtu.be')) return 'YouTube';
+      if (u.includes('kuaishou.com')) return '快手';
+      return '其他';
+    }
+
+    function parseShareText(rawText) {
+      const text = String(rawText || '').trim();
+      const urlMatch = text.match(/https?:\/\/[^\s\u4e00-\u9fff，。！？；：）】》"'`<>]+/i);
+      const url = urlMatch ? urlMatch[0].replace(/[),.;]+$/, '') : '';
+      const platform = url ? detectPlatformFromUrl(url) : '其他';
+      let title = urlMatch ? text.replace(urlMatch[0], ' ') : text;
+      title = title
+        .replace(/[\d.]+\s*复制打开(抖音|小红书|快手|B站|哔哩哔哩)[，,\s]*/gi, '')
+        .replace(/复制本条信息[，,\s]*打开[【\[]?(小红书|抖音|快手|B站|哔哩哔哩)[】\]]?(App)?查看/gi, '')
+        .replace(/长按复制此条消息.*/gi, '')
+        .replace(/看看【([^】]+)】的作品/g, '$1')
+        .replace(/【|】|\[|\]/g, ' ').replace(/\s+/g, ' ').trim();
+      return { url, platform, title: title.slice(0, 60) };
+    }
+
+    function expandSynonyms(tok) {
+      const t = String(tok || '').trim().toLowerCase();
+      if (!t) return [];
+      const s = new Set([t]);
+      ING_SYNONYMS.forEach(g => { if (g.some(x => x.includes(t) || t.includes(x))) g.forEach(x => s.add(x)); });
+      return Array.from(s);
+    }
+    function matchDishByFridge(dish, tokens) {
+      const ings = Array.isArray(dish.ingredients) ? dish.ingredients : [];
+      if (!ings.length) return null;
+      const core = ings.filter(i => !PANTRY_KEYWORDS.some(k => i.name.includes(k)));
+      const list = core.length ? core : ings;
+      const matched = [], missing = [];
+      list.forEach(i => {
+        const name = i.name.toLowerCase();
+        const ok = tokens.some(tok => expandSynonyms(tok).some(v => name.includes(v) || v.includes(name)));
+        (ok ? matched : missing).push(i.name);
+      });
+      return matched.length ? { dish, matched, missing } : null;
+    }
+
+    function renderMiniPlatformLinks(q) {
+      return PLATFORMS.slice(0, 5).map(p =>
+        `<a href="${escapeHtml(p.url(q))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] no-underline whitespace-nowrap">${p.icon}${escapeHtml(p.name)}</a>`
+      ).join('');
+    }
+
+    /* Xiaohongshu-style Visual Note Card */
+    function dishPosterCardHtml(d, customTag = '') {
+      const poster = getPoster(d);
+      const ci = getCartItem(d.id);
+      const isFav = state.favorites.includes(d.id);
+      const badge = customTag || poster.tag;
+      return `
+        <article class="masonry-card rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden cursor-pointer" data-open-dish="${escapeHtml(d.id)}">
+          <div class="cover-sheen ${poster.h} flex flex-col items-center justify-center relative select-none" style="background:${poster.grad}">
+            <div class="cover-emoji text-6xl leading-none">${escapeHtml(d.emoji || '🍲')}</div>
+            <div class="cover-scrim absolute inset-0 pointer-events-none"></div>
+
+            <!-- Top-left category/status pill -->
+            <span class="glass-pill absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-medium leading-tight">${escapeHtml(badge)}</span>
+
+            <!-- Bottom-left time -->
+            <span class="absolute bottom-2 left-2.5 text-xs font-medium text-white/95 flex items-center gap-1 drop-shadow">⏱ ${d.time}分</span>
+
+            <!-- Bottom-right quick order FAB -->
+            <button type="button" data-add-dish="${escapeHtml(d.id)}" aria-label="点这道菜"
+              class="glass-fab absolute bottom-2 right-2 h-7 ${ci ? 'px-2.5' : 'w-7'} rounded-full flex items-center justify-center text-xs font-bold cursor-pointer border-0 active:scale-90 transition">
+              ${ci ? `已点${ci.qty}` : '＋'}
+            </button>
+          </div>
+
+          <div class="p-2.5 space-y-2">
+            <h3 class="text-sm font-bold text-[var(--foreground)] leading-snug line-clamp-2 m-0">${escapeHtml(d.name)}</h3>
+            <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span class="truncate">${escapeHtml(normalizeCat(d.category))}</span>
+              <button type="button" data-toggle-fav="${escapeHtml(d.id)}" aria-label="收藏"
+                class="flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer text-xs shrink-0 ${isFav ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted-foreground)]'}">
+                <span class="${isFav ? 'heart-pop' : ''}">${isFav ? '❤️' : '🤍'}</span>
+                <span class="font-mono tabular-nums">${escapeHtml(d.likes || (isFav ? '已存' : '收藏'))}</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMenuTab() {
+      // Sub-tab underline indicator
+      document.querySelectorAll('.top-subtab').forEach(btn => {
+        const active = btn.dataset.subtab === state.subTab;
+        btn.classList.toggle('top-subtab-active', active);
+        btn.classList.toggle('top-subtab-idle', !active);
+      });
+      document.getElementById('fridge-dot').classList.toggle('hidden', state.fridgeIngredients.length === 0);
+      document.getElementById('search-drawer').classList.toggle('hidden', !state.searchOpen);
+
+      const catBar = document.getElementById('category-bar');
+      const fridgePanel = document.getElementById('fridge-panel');
+      const menuList = document.getElementById('menu-list');
+      const combosList = document.getElementById('combos-list');
+      const webBar = document.getElementById('search-web-bar');
+      const emptyEl = document.getElementById('menu-empty');
+
+      const q = state.search.trim();
+
+      if (state.subTab === 'combos' && !q) {
+        catBar.classList.add('hidden');
+        fridgePanel.classList.add('hidden');
+        menuList.classList.add('hidden');
+        webBar.classList.add('hidden'); webBar.classList.remove('flex');
+        emptyEl.classList.add('hidden');
+        combosList.classList.remove('hidden');
+        combosList.innerHTML = POPULAR_COMBOS.map(c => `
+          <div class="cover-sheen rounded-3xl p-4 text-white flex flex-col justify-between gap-4 shadow-md" style="background:${c.grad}">
+            <div class="flex items-start justify-between gap-2 relative z-10">
+              <div class="space-y-1">
+                <span class="glass-pill inline-block px-2 py-0.5 rounded-full text-xs">适合 ${c.servings} 人</span>
+                <h3 class="text-base font-bold leading-snug m-0 pt-1">${escapeHtml(c.title)}</h3>
+                <p class="text-xs text-white/90 m-0">${escapeHtml(c.sub)}</p>
+              </div>
+              <span class="text-4xl cover-emoji shrink-0">${c.emoji}</span>
+            </div>
+            <div class="flex justify-end relative z-10">
+              <button type="button" data-apply-combo="${escapeHtml(c.id)}" class="glass-fab px-4 py-1.5 rounded-full text-xs font-bold border-0 cursor-pointer active:scale-95 transition">
+                一键加入清单
+              </button>
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      combosList.classList.add('hidden');
+      menuList.classList.remove('hidden');
+      catBar.classList.toggle('hidden', state.subTab === 'fridge');
+      fridgePanel.classList.toggle('hidden', state.subTab !== 'fridge');
+
+      // Categories
+      catBar.innerHTML = CATEGORIES.map(cat => `
+        <button type="button" data-category="${escapeHtml(cat)}" class="px-3 py-1 rounded-full text-xs font-medium border cursor-pointer whitespace-nowrap ${state.category === cat ? 'pill-active' : 'pill-idle'}">${escapeHtml(cat)}</button>
+      `).join('');
+
+      // Fridge chips
+      if (state.subTab === 'fridge') {
+        document.getElementById('fridge-selected-chips').innerHTML = state.fridgeIngredients.map(ing =>
+          `<button type="button" data-fridge-remove="${escapeHtml(ing)}" class="px-2.5 py-1 rounded-full text-xs pill-active border cursor-pointer">${escapeHtml(ing)} ×</button>`
+        ).join('');
+        document.getElementById('fridge-quick-chips').innerHTML = FRIDGE_QUICK_ITEMS.map(ing => {
+          const active = state.fridgeIngredients.includes(ing);
+          return `<button type="button" data-fridge-toggle="${escapeHtml(ing)}" class="px-2.5 py-1 rounded-full text-xs border cursor-pointer ${active ? 'pill-active' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)]'}">${escapeHtml(ing)}</button>`;
+        }).join('');
+      }
+
+      let rows = [];
+      if (state.subTab === 'fridge' && state.fridgeIngredients.length > 0) {
+        rows = getAllDishes()
+          .map(d => matchDishByFridge(d, state.fridgeIngredients))
+          .filter(Boolean)
+          .sort((a, b) => a.missing.length - b.missing.length || (b.dish.popularity || 0) - (a.dish.popularity || 0))
+          .map(m => ({ dish: m.dish, tag: m.missing.length === 0 ? '马上能做' : `差${m.missing.length}样` }));
+      } else {
+        let filtered = getAllDishes().filter(d => {
+          if (state.subTab === 'discover' && state.category !== '全部' && normalizeCat(d.category) !== state.category) return false;
+          if (q) {
+            const hay = [d.name, normalizeCat(d.category), ...(d.ingredients || []).map(i => i.name)].join(' ').toLowerCase();
+            if (!hay.includes(q.toLowerCase())) return false;
+          }
+          return true;
+        });
+        filtered.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+        rows = filtered.map(d => ({ dish: d, tag: '' }));
+      }
+
+      const webQuery = q || (state.subTab === 'fridge' ? state.fridgeIngredients.join(' ') : '');
+      if (webQuery) {
+        webBar.classList.remove('hidden'); webBar.classList.add('flex');
+        document.getElementById('search-web-text').textContent = `搜「${webQuery}」:`;
+        document.getElementById('search-web-links').innerHTML = renderMiniPlatformLinks(webQuery);
+      } else {
+        webBar.classList.add('hidden'); webBar.classList.remove('flex');
+      }
+
+      if (rows.length === 0) {
+        menuList.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        document.getElementById('empty-platform-links').innerHTML = renderMiniPlatformLinks(webQuery || '家常菜');
+      } else {
+        emptyEl.classList.add('hidden');
+        menuList.innerHTML = rows.map(r => dishPosterCardHtml(r.dish, r.tag)).join('');
+      }
+    }
+
+    function renderFavTab() {
+      const extList = state.externalBookmarks;
+      const favDishes = state.favorites.map(id => getDishById(id)).filter(Boolean);
+      document.getElementById('ext-bm-count').textContent = String(extList.length);
+      document.getElementById('fav-dish-count').textContent = String(favDishes.length);
+
+      const dot = document.getElementById('nav-fav-dot');
+      const total = extList.length + favDishes.length;
+      if (total > 0) { dot.textContent = String(total); dot.classList.remove('hidden'); }
+      else dot.classList.add('hidden');
+
+      const extEl = document.getElementById('ext-bm-list');
+      const extEmpty = document.getElementById('ext-bm-empty');
+      if (extList.length === 0) {
+        extEl.innerHTML = ''; extEmpty.classList.remove('hidden');
+      } else {
+        extEmpty.classList.add('hidden');
+        extEl.innerHTML = extList.map(b => {
+          const url = sanitizeHttpUrl(b.url);
+          const linked = b.dishId ? getDishById(b.dishId) : null;
+          return `
+            <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="shrink-0 text-base">${BM_PLATFORM_ICONS[b.platform] || '🔗'}</span>
+                  <span class="text-sm font-semibold text-[var(--foreground)] truncate">${escapeHtml(b.title)}</span>
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(b.platform || '其他')}${linked ? ` · ${escapeHtml(linked.name)}` : ''}${b.note ? ` · ${escapeHtml(b.note)}` : ''}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] no-underline">打开</a>` : ''}
+                <button type="button" data-bm-del="${escapeHtml(b.id)}" class="w-7 h-7 rounded-full bg-[var(--background)] text-[var(--muted-foreground)] border-0 cursor-pointer text-xs">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const dEl = document.getElementById('fav-dish-list');
+      const dEmpty = document.getElementById('fav-dish-empty');
+      if (favDishes.length === 0) {
+        dEl.innerHTML = ''; dEmpty.classList.remove('hidden');
+      } else {
+        dEmpty.classList.add('hidden');
+        dEl.innerHTML = favDishes.map(d => dishPosterCardHtml(d)).join('');
+      }
+    }
+
+    function getShoppingGroups() {
+      const groups = {};
+      state.cart.forEach(item => {
+        const d = getDishById(item.dishId);
+        if (!d || !Array.isArray(d.ingredients)) return;
+        const scale = (state.servings / (d.baseServings || 2)) * item.qty;
+        d.ingredients.forEach(ing => {
+          const g = ing.group === '蔬菜水果' ? '蔬菜' : (ing.group === '调料干货' ? '调料' : (ing.group || '其他'));
+          if (!groups[g]) groups[g] = {};
+          const k = `${ing.name}__${ing.unit || ''}`;
+          if (!groups[g][k]) groups[g][k] = { key: `${g}::${k}`, name: ing.name, unit: ing.unit || '', amount: 0 };
+          groups[g][k].amount += (Number(ing.amount) || 0) * scale;
+        });
+      });
+      return groups;
+    }
+
+    function renderListTab() {
+      document.getElementById('servings-display').textContent = `${state.servings}人`;
+      let totalQty = 0;
+      state.cart.forEach(i => { if (getDishById(i.dishId)) totalQty += i.qty; });
+      const badge = document.getElementById('nav-list-badge');
+      if (totalQty > 0) { badge.textContent = String(totalQty); badge.classList.remove('hidden'); }
+      else badge.classList.add('hidden');
+
+      const oEl = document.getElementById('ordered-list');
+      const oEmpty = document.getElementById('ordered-empty');
+      const shopBlock = document.getElementById('shopping-block');
+
+      if (state.cart.length === 0) {
+        oEl.innerHTML = ''; oEmpty.classList.remove('hidden'); shopBlock.classList.add('hidden');
+        return;
+      }
+      oEmpty.classList.add('hidden'); shopBlock.classList.remove('hidden');
+
+      oEl.innerHTML = state.cart.map(item => {
+        const d = getDishById(item.dishId);
+        if (!d) return '';
+        const poster = getPoster(d);
+        return `
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" data-open-dish="${escapeHtml(d.id)}">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-2xl shrink-0" style="background:${poster.grad}">${escapeHtml(d.emoji || '🍲')}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-[var(--foreground)] truncate">${escapeHtml(d.name)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${d.time}分 · ${escapeHtml(normalizeCat(d.category))}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-qty-minus="${escapeHtml(d.id)}" class="w-7 h-7 rounded-full border border-[var(--border)] bg-[var(--background)] font-bold cursor-pointer">-</button>
+                <span class="w-4 text-center text-xs font-mono tabular-nums font-bold">${item.qty}</span>
+                <button type="button" data-qty-plus="${escapeHtml(d.id)}" class="w-7 h-7 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">+</button>
+              </div>
+            </div>
+            <input type="text" data-menu-note="${escapeHtml(d.id)}" value="${escapeHtml(item.note || '')}" placeholder="口味备注（如：少辣、不放香菜）" class="w-full px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+        `;
+      }).join('');
+
+      const groups = getShoppingGroups();
+      const order = ['肉禽蛋', '蔬菜', '调料', '其他'];
+      const sorted = Object.keys(groups).sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
+      document.getElementById('shopping-groups').innerHTML = sorted.map(gName => `
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">${escapeHtml(gName)}</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${Object.values(groups[gName]).map(it => {
+              const checked = !!state.checkedShopItems[it.key];
+              const amt = it.amount > 0 ? `${formatAmount(it.amount)}${escapeHtml(it.unit)}` : '适量';
+              return `
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)] cursor-pointer text-xs ${checked ? 'opacity-50' : ''}">
+                  <input type="checkbox" data-shop-check="${escapeHtml(it.key)}" ${checked ? 'checked' : ''} class="accent-[var(--primary)] cursor-pointer" />
+                  <span class="truncate flex-1 ${checked ? 'line-through' : ''}">${escapeHtml(it.name)}</span>
+                  <span class="font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">${amt}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['menu', 'fav', 'list'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.bottom-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('nav-item-active', active);
+        btn.classList.toggle('nav-item-idle', !active);
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      renderMenuTab();
+      renderFavTab();
+      renderListTab();
+    }
+
+    function openDishModal(dishId) {
+      const d = getDishById(dishId);
+      if (!d) return;
+      state.currentDetailId = dishId;
+      const poster = getPoster(d);
+      const isFav = state.favorites.includes(dishId);
+      const ci = getCartItem(dishId);
+      const scale = state.servings / (d.baseServings || 2);
+      const dishBms = state.externalBookmarks.filter(b => b.dishId === dishId);
+
+      document.getElementById('dish-modal-hero').innerHTML = `
+        <div class="cover-sheen h-44 flex flex-col items-center justify-center relative" style="background:${poster.grad}">
+          <div class="cover-emoji text-7xl">${escapeHtml(d.emoji || '🍲')}</div>
+          <div class="cover-scrim absolute inset-0 pointer-events-none"></div>
+          <button type="button" id="modal-close-btn" class="glass-pill absolute top-3 right-3 w-8 h-8 rounded-full border-0 cursor-pointer text-xs flex items-center justify-center">✕</button>
+          <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
+            <div>
+              <span class="glass-pill inline-block px-2 py-0.5 rounded-full text-xs mb-1">${escapeHtml(poster.tag)} · ${d.time}分</span>
+              <h2 class="text-xl font-bold text-white m-0 drop-shadow">${escapeHtml(d.name)}</h2>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('dish-modal-body').innerHTML = `
+        <!-- App Launcher Icons Row (Xiaohongshu share sheet style) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">直达 App 看教程并收藏</h3>
+            <button type="button" id="modal-add-bm-btn" class="text-xs font-semibold text-[var(--primary)] cursor-pointer bg-transparent border-0 p-0">＋ 绑定我的链接</button>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5 text-center">
+            ${PLATFORMS.map(p => `
+              <a href="${escapeHtml(p.url(d.name))}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-1 no-underline">
+                <span class="w-11 h-11 rounded-2xl flex items-center justify-center text-lg shadow-sm" style="background:${p.bg}">${p.icon}</span>
+                <span class="text-xs text-[var(--foreground)] whitespace-nowrap">${escapeHtml(p.name)}</span>
+              </a>
+            `).join('')}
+          </div>
+          ${dishBms.length ? `<div class="space-y-1.5 pt-2">${dishBms.map(b => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-xs">
+              <span class="truncate">${BM_PLATFORM_ICONS[b.platform] || '🔗'} ${escapeHtml(b.title)}</span>
+              <a href="${escapeHtml(sanitizeHttpUrl(b.url))}" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] font-semibold no-underline shrink-0">打开 ↗</a>
+            </div>
+          `).join('')}</div>` : ''}
+        </div>
+
+        ${(d.ingredients || []).length ? `
+          <div class="space-y-2">
+            <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">所需食材（${state.servings}人份）</h3>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              ${d.ingredients.map(i => `<div class="flex justify-between px-3 py-2 rounded-xl bg-[var(--background)]"><span class="font-medium">${escapeHtml(i.name)}</span><span class="font-mono tabular-nums text-[var(--muted-foreground)]">${i.amount ? formatAmount(i.amount * scale) : ''}${escapeHtml(i.unit || '适量')}</span></div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${(d.steps || []).length ? `
+          <div class="space-y-2">
+            <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">做法步骤</h3>
+            <ol class="space-y-2 pl-0 list-none m-0 text-sm leading-relaxed">
+              ${d.steps.map((s, idx) => `<li class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-mono tabular-nums font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span><span>${escapeHtml(s)}</span></li>`).join('')}
+            </ol>
+          </div>
+        ` : ''}
+
+        ${d.tip ? `<div class="text-xs px-3.5 py-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)]">💡 ${escapeHtml(d.tip)}</div>` : ''}
+      `;
+
+      document.getElementById('dish-modal-footer').innerHTML = `
+        <button type="button" id="modal-fav-btn" class="px-4 py-2.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer shrink-0 flex items-center gap-1">
+          <span>${isFav ? '❤️' : '🤍'}</span>
+          <span>${isFav ? '已收藏' : '收藏'}</span>
+        </button>
+        <button type="button" id="modal-order-btn" class="flex-1 py-2.5 rounded-full text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+          ${ci ? `已点 ${ci.qty} 份 · 再加一份` : '＋ 加入今日清单'}
+        </button>
+      `;
+
+      document.getElementById('dish-modal').classList.remove('hidden');
+      document.getElementById('modal-close-btn').onclick = () => { document.getElementById('dish-modal').classList.add('hidden'); state.currentDetailId = null; };
+      document.getElementById('modal-fav-btn').onclick = () => { toggleFav(dishId); openDishModal(dishId); };
+      document.getElementById('modal-add-bm-btn').onclick = () => openBookmarkModal(dishId);
+      document.getElementById('modal-order-btn').onclick = () => { addToCart(dishId); openDishModal(dishId); showToast(`已点「${d.name}」`); };
+    }
+
+    function addToCart(id) {
+      const ex = getCartItem(id);
+      if (ex) ex.qty += 1;
+      else state.cart.push({ dishId: id, qty: 1, note: '' });
+      saveState(); renderAll();
+    }
+    function changeQty(id, delta) {
+      const idx = state.cart.findIndex(i => i.dishId === id);
+      if (idx === -1) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      saveState(); renderAll();
+    }
+    function toggleFav(id) {
+      const idx = state.favorites.indexOf(id);
+      if (idx === -1) { state.favorites.push(id); showToast('已点赞收藏'); }
+      else { state.favorites.splice(idx, 1); showToast('已取消收藏'); }
+      saveState(); renderAll();
+    }
+
+    function buildMenuShareText() {
+      if (!state.cart.length) return '';
+      const lines = [`🍽 今日菜单（${state.servings}人份）`];
+      state.cart.forEach((it, i) => {
+        const d = getDishById(it.dishId); if (!d) return;
+        lines.push(`${i + 1}. ${d.name}${it.qty > 1 ? `×${it.qty}` : ''}${it.note ? `（${it.note}）` : ''}`);
+        lines.push(`   小红书：${PLATFORMS[0].url(d.name)}`);
+        lines.push(`   下厨房：${PLATFORMS[3].url(d.name)}`);
+      });
+      return lines.join('\n');
+    }
+
+    window.openBookmarkModal = (dishId = '') => {
+      document.getElementById('bookmark-form').reset();
+      document.getElementById('bm-detect-hint').textContent = '';
+      const sel = document.getElementById('bm-dish-link');
+      sel.innerHTML = `<option value="">不关联菜品（仅存入收藏）</option>` + getAllDishes().map(d => `<option value="${escapeHtml(d.id)}" ${d.id === dishId ? 'selected' : ''}>${escapeHtml(d.emoji || '🍲')} ${escapeHtml(d.name)}</option>`).join('');
+      document.getElementById('bookmark-modal').classList.remove('hidden');
+    };
+
+    function encodeSharePayload(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return 'XZMENU:' + btoa(bin);
+    }
+    function decodeSharePayload(code) {
+      const s = String(code || '').trim().replace(/\s+/g, '');
+      const idx = s.indexOf('XZMENU:');
+      if (idx === -1) throw new Error('bad');
+      const bin = atob(s.slice(idx + 7));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    }
+    function mergeBackupData(data) {
+      let added = 0;
+      if (Array.isArray(data.externalBookmarks)) {
+        const urls = new Set(state.externalBookmarks.map(b => b.url));
+        data.externalBookmarks.forEach(b => {
+          const u = sanitizeHttpUrl(b && b.url);
+          if (u && b.title && !urls.has(u)) {
+            state.externalBookmarks.push({ id: b.id || ('bm-' + Date.now() + Math.random().toString(36).slice(2, 5)), title: String(b.title), url: u, platform: b.platform || detectPlatformFromUrl(u), dishId: b.dishId || '', note: b.note || '', createdAt: b.createdAt || Date.now() });
+            urls.add(u); added++;
+          }
+        });
+      }
+      if (Array.isArray(data.customDishes)) {
+        const ids = new Set(state.customDishes.map(d => d.id));
+        data.customDishes.forEach(d => { if (d && d.id && d.name && !ids.has(d.id)) { state.customDishes.push(d); ids.add(d.id); added++; } });
+      }
+      if (Array.isArray(data.favorites)) data.favorites.forEach(id => { if (typeof id === 'string' && !state.favorites.includes(id)) { state.favorites.push(id); added++; } });
+      if (Array.isArray(data.cart)) data.cart.forEach(i => { if (i && i.dishId && !getCartItem(i.dishId)) { state.cart.push({ dishId: i.dishId, qty: Math.max(1, Number(i.qty) || 1), note: i.note || '' }); added++; } });
+      return added;
+    }
+
+
+    const ZH_TO_EN = {
+      '鸡肉':'chicken','鸡腿肉':'chicken','鸡胸肉':'chicken','鸡翅':'chicken','鸡':'chicken',
+      '牛肉':'beef','牛腩':'beef','肥牛':'beef','牛':'beef',
+      '猪肉':'pork','五花肉':'pork','排骨':'pork','培根':'bacon','猪':'pork',
+      '虾':'prawn','虾仁':'prawn','基围虾':'prawn','鱼':'salmon','鲈鱼':'salmon','鱼片':'fish',
+      '鸡蛋':'egg','蛋':'egg','豆腐':'tofu','土豆':'potato','番茄':'tomato','西红柿':'tomato',
+      '西兰花':'broccoli','洋葱':'onion','蘑菇':'mushroom','香菇':'mushroom','口蘑':'mushroom',
+      '胡萝卜':'carrot','黄瓜':'cucumber','茄子':'eggplant','青椒':'pepper','辣椒':'chili',
+      '白菜':'cabbage','包菜':'cabbage','菠菜':'spinach','芹菜':'celery','玉米':'corn',
+      '米饭':'rice','面条':'noodles','面':'noodles','南瓜':'pumpkin','红薯':'sweet potato',
+      '芒果':'mango','香蕉':'banana','咖喱':'curry'
+    };
+    let onlineResultsCache = [];
+
+    function translateQueryToEn(q) {
+      const s = String(q || '').trim();
+      if (/^[a-zA-Z\s]+$/.test(s)) return s;
+      const tokens = s.split(/[\s,，、]+/).filter(Boolean);
+      const found = [];
+      tokens.forEach(t => {
+        if (ZH_TO_EN[t]) found.push(ZH_TO_EN[t]);
+        else {
+          for (const k of Object.keys(ZH_TO_EN)) {
+            if (t.includes(k)) { found.push(ZH_TO_EN[k]); break; }
+          }
+        }
+      });
+      return Array.from(new Set(found));
+    }
+
+    async function fetchWithTimeout(url, ms = 6500) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally { clearTimeout(timer); }
+    }
+
+    async function searchOnlineRecipes(rawQuery) {
+      const q = String(rawQuery || '').trim();
+      if (!q) return;
+      const sec = document.getElementById('online-search-section');
+      const status = document.getElementById('online-status');
+      const grid = document.getElementById('online-results-grid');
+      sec.classList.remove('hidden');
+      grid.innerHTML = '';
+
+      if (navigator.onLine === false) {
+        status.textContent = '当前离线，已展示本地菜谱';
+        return;
+      }
+
+      status.textContent = '搜索中...';
+      const enTerms = translateQueryToEn(q);
+      const firstTerm = Array.isArray(enTerms) ? enTerms[0] : enTerms;
+
+      try {
+        let meals = [];
+        if (firstTerm) {
+          const data = await fetchWithTimeout(`https://www.themealdb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(firstTerm)}`);
+          if (data && Array.isArray(data.meals)) meals = data.meals;
+        }
+        if (meals.length === 0) {
+          const term = firstTerm || q;
+          const data2 = await fetchWithTimeout(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(term)}`);
+          if (data2 && Array.isArray(data2.meals)) meals = data2.meals;
+        }
+        onlineResultsCache = meals.slice(0, 6);
+        if (onlineResultsCache.length === 0) {
+          status.textContent = '暂无匹配的联网结果，可点上方小红书/下厨房搜中文菜谱';
+          return;
+        }
+        status.textContent = `找到 ${onlineResultsCache.length} 道灵感菜（来自 TheMealDB）`;
+        grid.innerHTML = onlineResultsCache.map(m => `
+          <article class="rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden cursor-pointer" data-online-meal="${escapeHtml(m.idMeal)}">
+            <div class="h-28 bg-[var(--background)] overflow-hidden relative">
+              <img src="${escapeHtml(m.strMealThumb)}" alt="${escapeHtml(m.strMeal)}" class="w-full h-full object-cover" loading="lazy" />
+              <span class="glass-pill absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-xs">联网</span>
+            </div>
+            <div class="p-2">
+              <div class="text-xs font-bold text-[var(--foreground)] line-clamp-2 leading-snug">${escapeHtml(m.strMeal)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(m.strArea || '国际风味')}</div>
+            </div>
+          </article>
+        `).join('');
+      } catch (e) {
+        status.textContent = '网络超时或不可达，已为你保留本地菜谱';
+      }
+    }
+
+    async function openOnlineMealModal(mealId) {
+      showToast('正在加载在线食谱...');
+      try {
+        const data = await fetchWithTimeout(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(mealId)}`);
+        const m = data && data.meals && data.meals[0];
+        if (!m) { showToast('未获取到详情'); return; }
+        const ings = [];
+        for (let i = 1; i <= 20; i++) {
+          const name = (m['strIngredient' + i] || '').trim();
+          const meas = (m['strMeasure' + i] || '').trim();
+          if (name) ings.push({ name, amount: meas });
+        }
+        const steps = String(m.strInstructions || '').split(/\r?\n+/).map(s => s.trim()).filter(s => s.length > 4);
+        document.getElementById('dish-modal-hero').innerHTML = `
+          <div class="h-48 relative bg-[var(--background)] overflow-hidden">
+            <img src="${escapeHtml(m.strMealThumb)}" alt="${escapeHtml(m.strMeal)}" class="w-full h-full object-cover" />
+            <div class="cover-scrim absolute inset-0 pointer-events-none"></div>
+            <button type="button" id="modal-close-btn" class="glass-pill absolute top-3 right-3 w-8 h-8 rounded-full border-0 cursor-pointer text-xs flex items-center justify-center">✕</button>
+            <div class="absolute bottom-3 left-4 right-4">
+              <span class="glass-pill inline-block px-2 py-0.5 rounded-full text-xs mb-1">🌐 联网菜谱 · ${escapeHtml(m.strArea || '')}</span>
+              <h2 class="text-lg font-bold text-white m-0 drop-shadow leading-snug">${escapeHtml(m.strMeal)}</h2>
+            </div>
+          </div>
+        `;
+        document.getElementById('dish-modal-body').innerHTML = `
+          <div class="space-y-2">
+            <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">直达 App 搜中文/视频教程</h3>
+            <div class="grid grid-cols-6 gap-1.5 text-center">
+              ${PLATFORMS.map(p => `<a href="${escapeHtml(p.url(m.strMeal))}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-1 no-underline"><span class="w-11 h-11 rounded-2xl flex items-center justify-center text-lg shadow-sm" style="background:${p.bg}">${p.icon}</span><span class="text-xs text-[var(--foreground)] whitespace-nowrap">${escapeHtml(p.name)}</span></a>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">食材清单</h3>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              ${ings.map(i => `<div class="flex justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--background)]"><span class="truncate font-medium">${escapeHtml(i.name)}</span><span class="text-[var(--muted-foreground)] shrink-0">${escapeHtml(i.amount)}</span></div>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-semibold text-[var(--muted-foreground)]">做法步骤</h3>
+            <ol class="space-y-2 pl-0 list-none m-0 text-xs sm:text-sm leading-relaxed">
+              ${steps.map((s, idx) => `<li class="flex gap-2"><span class="font-mono font-bold text-[var(--primary)] shrink-0">${idx + 1}.</span><span>${escapeHtml(s)}</span></li>`).join('')}
+            </ol>
+          </div>
+        `;
+        document.getElementById('dish-modal-footer').innerHTML = `
+          <button type="button" id="modal-save-online-btn" class="w-full py-2.5 rounded-full text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
+            ＋ 保存到我的菜单（离线也能看）
+          </button>
+        `;
+        document.getElementById('dish-modal').classList.remove('hidden');
+        document.getElementById('modal-close-btn').onclick = () => document.getElementById('dish-modal').classList.add('hidden');
+        document.getElementById('modal-save-online-btn').onclick = () => {
+          const id = 'online-' + m.idMeal;
+          if (!getDishById(id)) {
+            state.customDishes.unshift({
+              id, name: m.strMeal, emoji: '🌐', category: '家常菜', time: 30, popularity: 90, baseServings: 2, likes: '联网',
+              ingredients: ings.map(i => ({ name: i.name, amount: 0, unit: i.amount || '适量', group: '其他' })),
+              steps
+            });
+          }
+          addToCart(id);
+          saveState(); renderAll();
+          document.getElementById('dish-modal').classList.add('hidden');
+          showToast('已保存并加入今日清单');
+        };
+      } catch (e) {
+        showToast('加载失败，请检查网络');
+      }
+    }
+
+    function initEvents() {
+      document.querySelectorAll('.bottom-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('.top-subtab').forEach(b => b.addEventListener('click', () => {
+        state.subTab = b.dataset.subtab;
+        if (state.activeTab !== 'menu') switchTab('menu');
+        else renderMenuTab();
+      }));
+      document.getElementById('btn-nav-fridge').addEventListener('click', () => {
+        state.subTab = 'fridge';
+        switchTab('menu');
+      });
+
+      document.getElementById('btn-toggle-search').addEventListener('click', () => {
+        state.searchOpen = !state.searchOpen;
+        if (state.activeTab !== 'menu') switchTab('menu');
+        else renderMenuTab();
+        if (state.searchOpen) setTimeout(() => document.getElementById('search-input').focus(), 60);
+      });
+      const searchEl = document.getElementById('search-input');
+      const clearEl = document.getElementById('btn-clear-search');
+      searchEl.addEventListener('input', () => {
+        state.search = searchEl.value;
+        clearEl.classList.toggle('hidden', !state.search);
+        if (state.subTab === 'combos' && state.search) state.subTab = 'discover';
+        renderMenuTab();
+      });
+      clearEl.addEventListener('click', () => { state.search = ''; searchEl.value = ''; clearEl.classList.add('hidden'); renderMenuTab(); });
+
+      document.getElementById('btn-online-from-bar').addEventListener('click', () => {
+        const q = state.search.trim() || state.fridgeIngredients.join(' ');
+        if (q) searchOnlineRecipes(q);
+      });
+      document.getElementById('btn-trigger-online').addEventListener('click', () => {
+        const q = state.search.trim() || state.fridgeIngredients.join(' ');
+        if (q) searchOnlineRecipes(q);
+      });
+      document.getElementById('btn-fridge-clear').addEventListener('click', () => { state.fridgeIngredients = []; saveState(); renderMenuTab(); });
+      document.getElementById('fridge-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('fridge-input');
+        inp.value.split(/[\s,，、；;]+/).map(s => s.trim()).filter(Boolean).forEach(p => {
+          if (!state.fridgeIngredients.includes(p)) state.fridgeIngredients.push(p);
+        });
+        inp.value = ''; saveState(); renderMenuTab();
+      });
+
+      document.getElementById('btn-servings-minus').addEventListener('click', () => { if (state.servings > 1) { state.servings--; saveState(); renderListTab(); } });
+      document.getElementById('btn-servings-plus').addEventListener('click', () => { if (state.servings < 12) { state.servings++; saveState(); renderListTab(); } });
+      document.getElementById('btn-clear-menu').addEventListener('click', () => { if (!state.cart.length) return; state.cart = []; saveState(); renderAll(); showToast('已清空'); });
+      document.getElementById('btn-copy-menu-wechat').addEventListener('click', () => { const t = buildMenuShareText(); if (t) copyText(t, '已复制，可直接发微信'); else showToast('清单还是空的'); });
+      document.getElementById('btn-uncheck-all-shop').addEventListener('click', () => { state.checkedShopItems = {}; saveState(); renderListTab(); });
+      document.getElementById('btn-copy-shop').addEventListener('click', () => {
+        const g = getShoppingGroups();
+        const lines = [`🛒 买菜清单（${state.servings}人份）`];
+        Object.keys(g).forEach(n => {
+          lines.push(`\n【${n}】`);
+          Object.values(g[n]).forEach(it => lines.push(`${state.checkedShopItems[it.key] ? '[x]' : '[ ]'} ${it.name} ${it.amount > 0 ? formatAmount(it.amount) + it.unit : '适量'}`));
+        });
+        copyText(lines.join('\n'), '已复制买菜清单');
+      });
+
+      document.getElementById('btn-more-actions').addEventListener('click', () => document.getElementById('actions-modal').classList.remove('hidden'));
+      document.getElementById('btn-close-actions').addEventListener('click', () => document.getElementById('actions-modal').classList.add('hidden'));
+      document.getElementById('act-bookmark').addEventListener('click', () => { document.getElementById('actions-modal').classList.add('hidden'); openBookmarkModal(); });
+      document.getElementById('act-custom-dish').addEventListener('click', () => { document.getElementById('actions-modal').classList.add('hidden'); document.getElementById('custom-modal').classList.remove('hidden'); });
+      document.getElementById('act-share-guide').addEventListener('click', () => { document.getElementById('actions-modal').classList.add('hidden'); document.getElementById('share-guide-modal').classList.remove('hidden'); });
+      document.getElementById('btn-fav-add-link').addEventListener('click', () => openBookmarkModal());
+      document.getElementById('btn-fav-more').addEventListener('click', () => document.getElementById('share-guide-modal').classList.remove('hidden'));
+      document.getElementById('btn-add-searched-dish').addEventListener('click', () => { document.getElementById('custom-name').value = state.search.trim(); document.getElementById('custom-modal').classList.remove('hidden'); });
+
+      document.addEventListener('click', e => {
+        const cat = e.target.closest('[data-category]'); if (cat) { state.category = cat.dataset.category; renderMenuTab(); return; }
+        const fav = e.target.closest('[data-toggle-fav]'); if (fav) { e.stopPropagation(); toggleFav(fav.dataset.toggleFav); return; }
+        const add = e.target.closest('[data-add-dish]'); if (add) { e.stopPropagation(); addToCart(add.dataset.addDish); showToast('已加入清单'); return; }
+        const qm = e.target.closest('[data-qty-minus]'); if (qm) { e.stopPropagation(); changeQty(qm.dataset.qtyMinus, -1); return; }
+        const qp = e.target.closest('[data-qty-plus]'); if (qp) { e.stopPropagation(); changeQty(qp.dataset.qtyPlus, 1); return; }
+        const fTog = e.target.closest('[data-fridge-toggle]'); if (fTog) { const ing = fTog.dataset.fridgeToggle; const i = state.fridgeIngredients.indexOf(ing); if (i === -1) state.fridgeIngredients.push(ing); else state.fridgeIngredients.splice(i, 1); saveState(); renderMenuTab(); return; }
+        const fRm = e.target.closest('[data-fridge-remove]'); if (fRm) { state.fridgeIngredients = state.fridgeIngredients.filter(x => x !== fRm.dataset.fridgeRemove); saveState(); renderMenuTab(); return; }
+        const cb = e.target.closest('[data-apply-combo]'); if (cb) { const c = POPULAR_COMBOS.find(x => x.id === cb.dataset.applyCombo); if (c) { state.servings = c.servings; c.dishIds.forEach(id => { if (!getCartItem(id)) state.cart.push({ dishId: id, qty: 1, note: '' }); }); saveState(); renderAll(); showToast(`已点「${c.title}」`); } return; }
+        const bmDel = e.target.closest('[data-bm-del]'); if (bmDel) { state.externalBookmarks = state.externalBookmarks.filter(b => b.id !== bmDel.dataset.bmDel); saveState(); renderFavTab(); showToast('已删除'); return; }
+        const openD = e.target.closest('[data-open-dish]'); if (openD) { openDishModal(openD.dataset.openDish); return; }
+        const om = e.target.closest('[data-online-meal]'); if (om) { openOnlineMealModal(om.dataset.onlineMeal); return; }
+      });
+
+      document.getElementById('ordered-list').addEventListener('input', e => {
+        const el = e.target.closest('[data-menu-note]'); if (!el) return;
+        const ci = getCartItem(el.dataset.menuNote); if (ci) { ci.note = el.value; saveState(); }
+      });
+      document.getElementById('shopping-groups').addEventListener('change', e => {
+        const cb = e.target.closest('[data-shop-check]'); if (!cb) return;
+        if (cb.checked) state.checkedShopItems[cb.dataset.shopCheck] = true;
+        else delete state.checkedShopItems[cb.dataset.shopCheck];
+        saveState(); renderListTab();
+      });
+
+      const parseToForm = raw => {
+        const p = parseShareText(raw);
+        if (p.url) { document.getElementById('bm-url').value = p.url; document.getElementById('bm-platform').value = p.platform; document.getElementById('bm-detect-hint').textContent = `已识别：${p.platform}`; }
+        if (p.title && !document.getElementById('bm-title').value.trim()) document.getElementById('bm-title').value = p.title;
+      };
+      document.getElementById('bm-share-input').addEventListener('input', e => parseToForm(e.target.value));
+      document.getElementById('bm-url').addEventListener('input', e => { if (e.target.value.trim()) document.getElementById('bm-platform').value = detectPlatformFromUrl(e.target.value); });
+      document.getElementById('btn-bm-paste-parse').addEventListener('click', async () => {
+        try { const t = await navigator.clipboard.readText(); if (t) { document.getElementById('bm-share-input').value = t; parseToForm(t); } }
+        catch (e) { showToast('请直接粘贴到输入框'); }
+      });
+      document.getElementById('btn-close-bookmark-modal').addEventListener('click', () => document.getElementById('bookmark-modal').classList.add('hidden'));
+      document.getElementById('bookmark-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const url = sanitizeHttpUrl(document.getElementById('bm-url').value);
+        const title = document.getElementById('bm-title').value.trim();
+        if (!url || !title) return showToast('请填写有效链接和标题');
+        const dishId = document.getElementById('bm-dish-link').value || '';
+        state.externalBookmarks.unshift({ id: 'bm-' + Date.now(), title, url, platform: document.getElementById('bm-platform').value, dishId, note: document.getElementById('bm-note').value.trim(), createdAt: Date.now() });
+        saveState(); document.getElementById('bookmark-modal').classList.add('hidden'); renderAll();
+        if (state.currentDetailId && state.currentDetailId === dishId) openDishModal(dishId);
+        showToast('已收藏');
+      });
+
+      document.getElementById('btn-close-custom-modal').addEventListener('click', () => document.getElementById('custom-modal').classList.add('hidden'));
+      document.getElementById('custom-dish-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('custom-name').value.trim(); if (!name) return;
+        const ingRaw = document.getElementById('custom-ingredients').value.trim();
+        const ingredients = ingRaw ? ingRaw.split(/[,，、\s]+/).filter(Boolean).map(n => ({ name: n, amount: 0, unit: '适量', group: '其他' })) : [];
+        const d = { id: 'custom-' + Date.now(), name, emoji: '🍲', category: document.getElementById('custom-category').value, time: Number(document.getElementById('custom-time').value) || 25, popularity: 100, baseServings: state.servings, ingredients, steps: [] };
+        state.customDishes.unshift(d);
+        state.cart.push({ dishId: d.id, qty: 1, note: document.getElementById('custom-note').value.trim() });
+        saveState(); e.target.reset(); document.getElementById('custom-modal').classList.add('hidden'); renderAll(); showToast(`已添加「${name}」`);
+      });
+
+      document.getElementById('btn-random-pick').addEventListener('click', () => document.getElementById('random-modal').classList.remove('hidden'));
+      document.getElementById('btn-close-random-modal').addEventListener('click', () => document.getElementById('random-modal').classList.add('hidden'));
+      document.querySelectorAll('.random-preset-btn').forEach(btn => btn.addEventListener('click', () => {
+        const all = getAllDishes();
+        const shuf = arr => [...arr].sort(() => Math.random() - 0.5);
+        const p = btn.dataset.preset;
+        let pick = [];
+        if (p === '1') pick = shuf(all.filter(d => ['主食', '快手菜'].includes(normalizeCat(d.category)))).slice(0, 1);
+        else if (p === '2') pick = [...shuf(all.filter(d => normalizeCat(d.category) === '家常菜')).slice(0, 1), ...shuf(all.filter(d => normalizeCat(d.category) === '快手菜')).slice(0, 1), ...shuf(all.filter(d => normalizeCat(d.category) === '汤羹')).slice(0, 1)];
+        else if (p === '3') pick = [...shuf(all.filter(d => normalizeCat(d.category) === '家常菜')).slice(0, 2), ...shuf(all.filter(d => normalizeCat(d.category) === '快手菜')).slice(0, 1), ...shuf(all.filter(d => normalizeCat(d.category) === '汤羹')).slice(0, 1)];
+        else pick = shuf(all.filter(d => normalizeCat(d.category) === '减脂')).slice(0, 2);
+        state.randomPickedIds = pick.map(d => d.id);
+        document.getElementById('random-result-box').innerHTML = pick.map(d => `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--background)] text-xs"><span>${escapeHtml(d.emoji || '🍲')} ${escapeHtml(d.name)}</span><span class="text-[var(--muted-foreground)]">${d.time}分</span></div>`).join('');
+        document.getElementById('btn-apply-random').disabled = !pick.length;
+      }));
+      document.getElementById('btn-apply-random').addEventListener('click', () => {
+        state.randomPickedIds.forEach(id => { if (!getCartItem(id)) state.cart.push({ dishId: id, qty: 1, note: '' }); });
+        saveState(); renderAll(); document.getElementById('random-modal').classList.add('hidden'); showToast('已加入清单');
+      });
+
+      document.getElementById('btn-close-share-guide').addEventListener('click', () => document.getElementById('share-guide-modal').classList.add('hidden'));
+      document.getElementById('btn-export-share-code').addEventListener('click', () => copyText(encodeSharePayload({ v: 1, cart: state.cart, favorites: state.favorites, externalBookmarks: state.externalBookmarks, customDishes: state.customDishes }), '已复制分享口令，发微信即可'));
+      document.getElementById('btn-import-share-code').addEventListener('click', () => {
+        const s = window.prompt('粘贴好友发来的 XZMENU: 口令：'); if (!s) return;
+        try { const n = mergeBackupData(decodeSharePayload(s)); saveState(); renderAll(); document.getElementById('share-guide-modal').classList.add('hidden'); showToast(`已导入 ${n} 条`); }
+        catch (e) { showToast('口令无效'); }
+      });
+      document.getElementById('btn-export-backup').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ app: '小灶点菜', version: 1, favorites: state.favorites, externalBookmarks: state.externalBookmarks, customDishes: state.customDishes }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `xiaozhao-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 100);
+        showToast('已导出备份');
+      });
+      document.getElementById('input-import-backup').addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { try { const n = mergeBackupData(JSON.parse(String(r.result || '{}'))); saveState(); renderAll(); showToast(`已导入 ${n} 条`); } catch (err) { showToast('备份格式错误'); } e.target.value = ''; };
+        r.readAsText(f);
+      });
+      document.getElementById('btn-copy-favorites').addEventListener('click', () => {
+        const lines = ['⭐ 我的收藏'];
+        state.externalBookmarks.forEach(b => lines.push(`- [${b.platform}] ${b.title} ${b.url}`));
+        state.favorites.map(getDishById).filter(Boolean).forEach(d => lines.push(`- ${d.name} ${PLATFORMS[0].url(d.name)}`));
+        copyText(lines.join('\n'), '已复制收藏清单');
+      });
+
+      ['dish-modal', 'actions-modal', 'bookmark-modal', 'custom-modal', 'random-modal', 'share-guide-modal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) e.target.classList.add('hidden'); });
+      });
+    }
+
+    function handleIncomingShare() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const combined = [p.get('title'), p.get('share_text') || p.get('share') || p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
+        if (!combined) return;
+        switchTab('fav');
+        window.openBookmarkModal('');
+        const el = document.getElementById('bm-share-input');
+        el.value = combined; el.dispatchEvent(new Event('input', { bubbles: true }));
+        if (window.history && window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (e) {}
+    }
+
+    loadState();
+    initEvents();
+    renderAll();
+    handleIncomingShare();
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+    }
+  </script>
+</body>
+</html>
